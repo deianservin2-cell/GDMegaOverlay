@@ -4,112 +4,81 @@
 #include "../Settings.hpp"
 #include "../FsCompat.hpp"
 #include <fstream>
+#include <set>
 #include <imgui.h>
 
 #include <Geode/Geode.hpp>
 
 using namespace geode::prelude;
 
+// Hacks de res/hacks/*.json que YA estan reimplementados con hooks de Geode (src/Hacks/CodeHacks.cpp).
+// El resto se muestra desactivado: sus offsets de bytes son de GD 2.204 (32 bits) y no valen en 2.2091 x64.
+static const std::set<std::string> kImplemented = {
+	"NoClip",
+	"No Death Effect",
+	"No Spider Dash",
+	"No Ghost Trail",
+	"No Shaders",
+};
+
 void JsonPatches::init()
 {
-	// Las direcciones de res/hacks/*.json son de GD 2.204 (32 bits).
-	// En 2.2091 (64 bits) no valen, asi que no se aplica ningun parche.
-	constexpr bool kApplyJsonPatches = false;
-	if (!kApplyJsonPatches)
+	auto load = [](JsonPatches::patch_group_type& group, const std::string& fileName)
 	{
-		log::warn("JsonPatches: desactivados (direcciones de 2.204 no validas en 2.2091 x64)");
-		return;
-	}
-
-	auto append_patches = [](JsonPatches::patch_group_type& patchGroup, nlohmann::json& mods)
-	{
-		for (const auto& jsonPatch : mods)	
+		auto path = toFs(Mod::get()->getResourcesDir() / fileName);
+		std::ifstream file(path);
+		if (!file)
 		{
+			log::error("JsonPatches: no se pudo abrir {}", fileName);
+			return;
+		}
+
+		nlohmann::json json = nlohmann::json::parse(file, nullptr, false);
+		if (json.is_discarded() || !json.contains("mods") || !json["mods"].is_array())
+		{
+			log::error("JsonPatches: {} no tiene un formato valido", fileName);
+			return;
+		}
+
+		for (const auto& mod : json["mods"])
+		{
+			if (!mod.contains("name"))
+				continue;
+
+			std::string name = mod["name"].get<std::string>();
+
 			JPatch jpatch{};
-
-			jpatch.description = jsonPatch["description"];
-
-			for (const auto& patch : jsonPatch["opcodes"])
-			{
-				bool isCocos = patch.contains("lib") && patch["lib"].get<std::string>() == "libcocos2d.dll";
-				unsigned long address = std::stoul(patch["address"].get<std::string>(), nullptr, 16);
-
-				const std::uintptr_t base = isCocos ? base::getCocos() : base::get();
-
-				auto gpatch = Mod::get()->patch(reinterpret_cast<void*>(base + address), util::hexToBytes(patch["on"]));
-				
-				if(gpatch.isOk())
-				{
-					auto gpatchptr = gpatch.unwrap();
-					(void)gpatchptr->disable();
-
-					jpatch.patches.push_back(gpatchptr);
-				}
-				else
-					log::error("Error patching: {}", gpatch.unwrapErr());
-			}
-
-			patchGroup[jsonPatch["name"]] = jpatch;
-
-			togglePatch(patchGroup, jsonPatch["name"]);
+			jpatch.description = mod.value("description", std::string{});
+			jpatch.cheat = mod.value("cheat", false);
+			jpatch.implemented = kImplemented.contains(name);
+			// Sin parches de bytes: la logica vive en hooks que leen Settings "patch/<name>".
+			group[name] = jpatch;
 		}
+
+		log::info("JsonPatches: {} cargado ({} hacks)", fileName, group.size());
 	};
 
-	auto read_or_default = [](const std::string& modsName, nlohmann::json& mods)
-	{
-		auto filePath = toFs(Mod::get()->getResourcesDir() / modsName);
-
-		std::ifstream file(filePath);
-
-		if (file.peek() == std::ifstream::traits_type::eof())
-		{
-			file.close();
-			std::ofstream file_write(filePath);
-			file_write << mods;
-			file_write.close();
-		}
-		else
-			file >> mods;
-	};
-
-	nlohmann::json patchesJson = nlohmann::json::object();
-
-	read_or_default("bypass.json", patchesJson);
-	append_patches(JsonPatches::bypass, patchesJson["mods"]);
-	patchesJson = nlohmann::json::object();
-
-	read_or_default("creator.json", patchesJson);
-	append_patches(JsonPatches::creator, patchesJson["mods"]);
-	patchesJson = nlohmann::json::object();
-
-	read_or_default("global.json", patchesJson);
-	append_patches(JsonPatches::global, patchesJson["mods"]);
-	patchesJson = nlohmann::json::object();
-
-	read_or_default("level.json", patchesJson);
-	append_patches(JsonPatches::level, patchesJson["mods"]);
-	patchesJson = nlohmann::json::object();
-
-	read_or_default("player.json", patchesJson);
-	append_patches(JsonPatches::player, patchesJson["mods"]);
-	patchesJson = nlohmann::json::object();
+	load(JsonPatches::bypass, "bypass.json");
+	load(JsonPatches::creator, "creator.json");
+	load(JsonPatches::global, "global.json");
+	load(JsonPatches::level, "level.json");
+	load(JsonPatches::player, "player.json");
 }
 
 void JsonPatches::togglePatch(JsonPatches::patch_group_type& patchGroup, const std::string& name)
 {
-	auto patches = patchGroup.at(name).patches;
+	auto it = patchGroup.find(name);
+	if (it == patchGroup.end())
+		return;
 
-	if (Settings::get<bool>("patch/" + name, false))
+	bool enabled = Settings::get<bool>("patch/" + name, false);
+
+	for (const auto& patch : it->second.patches)
 	{
-		for (const auto& patch : patches)
-			if (!patch->isEnabled())
-				(void)patch->enable();
-	}
-	else
-	{
-		for (const auto& patch : patches)
-			if (patch->isEnabled())
-				(void)patch->disable();
+		if (enabled && !patch->isEnabled())
+			(void)patch->enable();
+		else if (!enabled && patch->isEnabled())
+			(void)patch->disable();
 	}
 }
 
@@ -124,9 +93,17 @@ void JsonPatches::drawFromPatches(JsonPatches::patch_group_type& patchGroup)
 {
 	for (const auto& [name, jpatch] : patchGroup)
 	{
+		bool unavailable = !jpatch.implemented;
+
+		if (unavailable)
+			ImGui::BeginDisabled();
+
 		if (GUI::checkbox(name, "patch/" + name, false))
 			togglePatch(patchGroup, name);
 
-		GUI::tooltip(jpatch.description);
+		if (unavailable)
+			ImGui::EndDisabled();
+
+		GUI::tooltip(unavailable ? jpatch.description + "\n[No disponible todavia en 2.2091]" : jpatch.description);
 	}
 }

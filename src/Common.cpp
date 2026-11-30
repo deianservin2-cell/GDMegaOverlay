@@ -162,7 +162,7 @@ void Common::updateCheating()
 	{
 		for(const auto& pair : group)
 		{
-			if (pair.second.patches.size() > 0 && cheatOpcodes.contains(pair.second.patches[0]->getAddress() - base::get()) && pair.second.patches[0]->isEnabled())
+			if (pair.second.cheat && pair.second.implemented && Settings::get<bool>("patch/" + pair.first, false))
 			{
 				isCheating = true;
 				return true;

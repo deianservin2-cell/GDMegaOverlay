@@ -1,5 +1,7 @@
 #pragma once
 #include <string>
+#include <map>
+#include <vector>
 #include <nlohmann/json.hpp>
 
 #include <Geode/loader/Hook.hpp>
@@ -12,6 +14,11 @@ namespace JsonPatches
 		std::string description;
 		std::vector<geode::Patch*> patches;
 
+		// true si el hack esta marcado como "cheat" en el json (afecta a Safe Mode / Auto Safe Mode)
+		bool cheat = false;
+		// true si el hack esta implementado con hooks de Geode (no con parches de bytes)
+		bool implemented = false;
+
 		JPatch(const std::string& description, std::vector<geode::Patch*> patches)
 			: description(description), patches(patches)
 		{}
@@ -19,7 +26,7 @@ namespace JsonPatches
 		JPatch() = default;
 	};
 
-	using patch_group_type = std::unordered_map<std::string, JPatch>;
+	using patch_group_type = std::map<std::string, JPatch>;
 
 	inline patch_group_type bypass;
 	inline patch_group_type creator;
