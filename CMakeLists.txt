@@ -54,6 +54,9 @@ file(READ "${imgui-cocos_SOURCE_DIR}/src/hooks.cpp" IMGUI_COCOS_CPP)
 string(REPLACE "void ImGuiLayer::keyDown(enumKeyCodes key)" "void ImGuiLayer::keyDown(enumKeyCodes key, double)" IMGUI_COCOS_CPP "${IMGUI_COCOS_CPP}")
 string(REPLACE "void ImGuiLayer::keyUp(enumKeyCodes key)" "void ImGuiLayer::keyUp(enumKeyCodes key, double)" IMGUI_COCOS_CPP "${IMGUI_COCOS_CPP}")
 string(REPLACE "io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);" "// io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);" IMGUI_COCOS_CPP "${IMGUI_COCOS_CPP}")
+file(READ "${imgui-cocos_SOURCE_DIR}/src/backend.cpp" IMGUI_COCOS_BACKEND)
+string(REPLACE "io.SetPlatformImeDataFn" "// io.SetPlatformImeDataFn" IMGUI_COCOS_BACKEND "${IMGUI_COCOS_BACKEND}")
+file(WRITE "${imgui-cocos_SOURCE_DIR}/src/backend.cpp" "${IMGUI_COCOS_BACKEND}")
 file(WRITE "${imgui-cocos_SOURCE_DIR}/src/hooks.cpp" "${IMGUI_COCOS_CPP}")
 
 
