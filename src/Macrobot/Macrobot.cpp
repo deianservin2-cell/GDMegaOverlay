@@ -31,7 +31,7 @@ using namespace Macrobot;
 
 class $modify(CCKeyboardDispatcher)
 {
-	bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool arr)
+	bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool arr, double time)
 	{
 		if (key == enumKeyCodes::KEY_D || key == enumKeyCodes::KEY_ArrowRight)
 			direction = down ? 1 : 0;
@@ -50,9 +50,9 @@ class $modify(CCKeyboardDispatcher)
 			return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, arr, time);
 
 		if (convertedKey == advanceKey && PlayLayer::get())
-			targetSteps = PlayLayer::get()->m_gameState.m_unk1f8 + Settings::get<int>("macrobot/frame_step/steps", 1);
+			targetSteps = PlayLayer::get()->m_gameState.m_currentProgress + Settings::get<int>("macrobot/frame_step/steps", 1);
 
-		return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, arr);
+		return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, arr, time);
 	}
 };
 
@@ -150,9 +150,9 @@ class $modify(PlayLayer)
 				//TODO only do this when necessary
 				bool isDual = MBO(bool, this, 878);
 
-				Macrobot::recordAction(PlayerButton::Jump, this->m_gameState.m_unk1f8 + 1, false, true);
+				Macrobot::recordAction(PlayerButton::Jump, this->m_gameState.m_currentProgress + 1, false, true);
 				if (isDual)
-					Macrobot::recordAction(PlayerButton::Jump, this->m_gameState.m_unk1f8 + 1, false, false);
+					Macrobot::recordAction(PlayerButton::Jump, this->m_gameState.m_currentProgress + 1, false, false);
 			}
 		}
 		else
@@ -176,7 +176,7 @@ class $modify(PlayerObject)
 			if (!pl->m_levelSettings->m_twoPlayerMode && this == pl->m_player2)
 				return;
 
-			recordAction(btn, pl->m_gameState.m_unk1f8, true, this == pl->m_player1);
+			recordAction(btn, pl->m_gameState.m_currentProgress, true, this == pl->m_player1);
 		}
 	}
 
@@ -200,7 +200,7 @@ class $modify(PlayerObject)
 			if (btn == PlayerButton::Left && direction == -1)
 				return;
 
-			recordAction(btn, pl->m_gameState.m_unk1f8, false, this == pl->m_player1);
+			recordAction(btn, pl->m_gameState.m_currentProgress, false, this == pl->m_player1);
 		}
 	}
 };
@@ -240,11 +240,11 @@ class $modify(GJBaseGameLayer)
 		else
 			advanceHoldTime = 0.0f;
 
-		if (PlayLayer::get()->m_gameState.m_unk1f8 < targetSteps)
+		if (PlayLayer::get()->m_gameState.m_currentProgress < targetSteps)
 			GJBaseGameLayer::update(dt);
 
 		if (advanceHoldTime > 0.5)
-			targetSteps = PlayLayer::get()->m_gameState.m_unk1f8 + 1;
+			targetSteps = PlayLayer::get()->m_gameState.m_currentProgress + 1;
 	}
 
 
@@ -263,10 +263,10 @@ class $modify(CheckpointObject)
 	{
 		bool res = CheckpointObject::init();
 
-		if (playerMode != DISABLED && PlayLayer::get() && PlayLayer::get()->m_gameState.m_unk1f8 > 0)
+		if (playerMode != DISABLED && PlayLayer::get() && PlayLayer::get()->m_gameState.m_currentProgress > 0)
 		{
 			CheckpointData data;
-			data.frame = PlayLayer::get()->m_gameState.m_unk1f8;
+			data.frame = PlayLayer::get()->m_gameState.m_currentProgress;
 			data.randomSeed = *(int*)((char*)base::get() + 0x4F24A8);
 			data.p1.fromPlayer(PlayLayer::get()->m_player1, true);
 			data.p2.fromPlayer(PlayLayer::get()->m_player2, true);
@@ -311,6 +311,8 @@ void Macrobot::handleAction(Action& action)
 
 	float timeDifference = timestamp - timeForKey[button];
 	float softclickTime = Settings::get<float>("clickpacks/softclicks_at", 0.1f);
+	float softclickTime = Settings::get<float>("clickpacks/softclicks_at", 0.1f);
+
 	float minPitch = Settings::get<float>("clickpacks/click/min_pitch", 0.98f);
 	float maxPitch = Settings::get<float>("clickpacks/click/max_pitch", 1.02f);
 	float volume = Settings::get<float>("clickpacks/click/volume", 1.f);
@@ -345,7 +347,7 @@ void Macrobot::GJBaseGameLayerProcessCommands(GJBaseGameLayer* self)
 
 	if (playerMode == PLAYBACK && PlayLayer::get())
 	{
-		uint32_t gameFrame = self->m_gameState.m_unk1f8;
+		uint32_t gameFrame = self->m_gameState.m_currentProgress;
 
 		while (actionIndex < macro.inputs.size() && (gameFrame >= macro.inputs[actionIndex].frame))
 		{
@@ -389,7 +391,7 @@ void Macrobot::MPlayerCheckpoint::fromPlayer(PlayerObject *player, bool fullCapt
 
 void Macrobot::MPlayerCheckpoint::apply(PlayerObject* player, bool fullRestore)
 {
-	if (PlayLayer::get()->m_gameState.m_unk1f8 <= 0)
+	if (PlayLayer::get()->m_gameState.m_currentProgress <= 0)
 		return;
 
 	if (fullRestore)
@@ -460,7 +462,7 @@ void Macrobot::save(const std::string& file)
 		return;
 	}
 
-	std::ofstream f(Mod::get()->getSaveDir() / "macros" / (file + ".gdr"), std::ios::binary);
+	std::ofstream f(toFs(Mod::get()->getSaveDir() / "macros" / (file + ".gdr")), std::ios::binary);
 
 	if (!f)
 	{
@@ -486,7 +488,7 @@ void Macrobot::save(const std::string& file)
 
 std::optional<Macro> Macrobot::loadMacro(const std::string& file, bool inputs)
 {
-	std::ifstream f(Mod::get()->getSaveDir() / "macros" / (file + ".gdr"), std::ios::binary);
+	std::ifstream f(toFs(Mod::get()->getSaveDir() / "macros" / (file + ".gdr")), std::ios::binary);
 
 	if (!f)
 	{
@@ -534,7 +536,7 @@ bool Macrobot::load(const std::string& file)
 
 void Macrobot::remove(const std::string& file)
 {
-	ghc::filesystem::remove(Mod::get()->getSaveDir() / "macros" / (file + ".gdr"));
+	ghc::filesystem::remove(toFs(Mod::get()->getSaveDir() / "macros" / (file + ".gdr")));
 }
 
 void Macrobot::drawMacroTable()
@@ -583,7 +585,8 @@ void Macrobot::drawMacroTable()
 		ImGui::TableNextColumn();
 		if (GUI::button(("Load##macro" + pair.first).c_str()))
 		{
-			load(pair.first);
+						load(pair.first);
+
 			ImGui::CloseCurrentPopup();
 			GUI::toggle();
 		}
@@ -597,13 +600,13 @@ void Macrobot::drawMacroTable()
 		if (GUI::button(("Play##macro" + pair.first).c_str()))
 		{
 
-			GameLevelManager::get()->downloadLevel(macro.levelInfo.id, true);
+			GameLevelManager::get()->downloadLevel(macro.levelInfo.id, true, 0);
 
 			auto level = GameLevelManager::get()->getSavedLevel(macro.levelInfo.id);
 
 			if (level && load(pair.first))
 			{
-				auto layer = PlayLayer::create(level, false, false);
+				auto layer = PlayLayer::create(level, false);
 				auto scene = CCScene::create();
 				scene->addChild(layer);
 
@@ -634,7 +637,7 @@ void Macrobot::drawMacroTable()
 
 bool Macrobot::clickBetweenFramesCheck()
 {
-	bool res = Loader::get()->getLoadedMod("syzzi.click_between_frames") && Loader::get()->getLoadedMod("syzzi.click_between_frames")->isEnabled();
+	bool res = Loader::get()->getLoadedMod("syzzi.click_between_frames") && Loader::get()->getLoadedMod("syzzi.click_between_frames")->isOrWillBeEnabled();
 
 	if(res)
 	{
@@ -739,7 +742,7 @@ void Macrobot::getMacros()
 {
 	macroList.clear();
 
-	ghc::filesystem::path macroPath = Mod::get()->getSaveDir() / "macros";
+	ghc::filesystem::path macroPath = toFs(Mod::get()->getSaveDir() / "macros");
 
 	for (const auto& entry : ghc::filesystem::directory_iterator(macroPath))
 	{
