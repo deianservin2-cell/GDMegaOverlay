@@ -45,6 +45,16 @@ add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
 set(IMGUI_VERSION "v1.89.2")
 CPMAddPackage("gh:matcool/gd-imgui-cocos#geode")
+file(READ "${imgui-cocos_SOURCE_DIR}/include/imgui-cocos.hpp" IMGUI_COCOS_HPP)
+string(REPLACE "void keyDown(cocos2d::enumKeyCodes key) override;" "void keyDown(cocos2d::enumKeyCodes key, double) override;" IMGUI_COCOS_HPP "${IMGUI_COCOS_HPP}")
+string(REPLACE "void keyUp(cocos2d::enumKeyCodes key) override;" "void keyUp(cocos2d::enumKeyCodes key, double) override;" IMGUI_COCOS_HPP "${IMGUI_COCOS_HPP}")
+file(WRITE "${imgui-cocos_SOURCE_DIR}/include/imgui-cocos.hpp" "${IMGUI_COCOS_HPP}")
+
+file(READ "${imgui-cocos_SOURCE_DIR}/src/hooks.cpp" IMGUI_COCOS_CPP)
+string(REPLACE "void ImGuiLayer::keyDown(enumKeyCodes key)" "void ImGuiLayer::keyDown(enumKeyCodes key, double)" IMGUI_COCOS_CPP "${IMGUI_COCOS_CPP}")
+string(REPLACE "void ImGuiLayer::keyUp(enumKeyCodes key)" "void ImGuiLayer::keyUp(enumKeyCodes key, double)" IMGUI_COCOS_CPP "${IMGUI_COCOS_CPP}")
+file(WRITE "${imgui-cocos_SOURCE_DIR}/src/hooks.cpp" "${IMGUI_COCOS_CPP}")
+
 
 
 
