@@ -43,7 +43,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE src/)
 
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
-set(IMGUI_VERSION "v1.89.2")
+set(IMGUI_VERSION "v1.91.8")
 CPMAddPackage("gh:matcool/gd-imgui-cocos#geode")
 file(READ "${imgui-cocos_SOURCE_DIR}/include/imgui-cocos.hpp" IMGUI_COCOS_HPP)
 string(REPLACE "void keyDown(cocos2d::enumKeyCodes key) override;" "void keyDown(cocos2d::enumKeyCodes key, double) override;" IMGUI_COCOS_HPP "${IMGUI_COCOS_HPP}")
