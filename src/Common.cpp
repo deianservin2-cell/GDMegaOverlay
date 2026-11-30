@@ -239,10 +239,12 @@ class $modify(PlayLayer)
 		if (!doLoop)
 			return;
 
-		int cameraSection = MBO(int, this, 10676);
-		int cameraSectionLast = MBO(int, this, 10680);
+		int cameraSection = m_leftSectionIndex;
+int cameraSectionLast = m_rightSectionIndex;
 
-		gd::vector<gd::vector<gd::vector<GameObject*>*>*> sections = MBO(gd::vector<gd::vector<gd::vector<GameObject*>*>*>, this, 11336);
+auto& sections = m_sections;
+
+		
 
 		for(int i = cameraSection; i < cameraSectionLast; i++)
 		{
@@ -317,7 +319,6 @@ void Common::uncompleteLevel()
 	level->m_normalPercent = 0;
 	level->m_newNormalPercent2 = 0;
 	level->m_orbCompletion = 0;
-	level->m_k111 = 0;
 	level->m_bestPoints = 0;
 	level->m_bestTime = 0;
 
