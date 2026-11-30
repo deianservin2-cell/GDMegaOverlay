@@ -15,11 +15,6 @@
 using namespace geode::prelude;
 using namespace EndLevelLayerInfo;
 
-template<typename T, typename U> constexpr size_t offsetOf(U T::*member)
-{
-	return (char*)&((T*)nullptr->*member) - (char*)nullptr;
-}
-
 // move to utils.hpp if other files need it in the future
 namespace
 {
@@ -45,13 +40,16 @@ namespace
 		return "none";
 	}
 }
+
+class $modify(EndLevelLayer)
+{
+	void showLayer(bool unk)
 	{
 		EndLevelLayer::showLayer(unk);
 
 		if (!Settings::get<bool>("level/endlevellayerinfo/enabled")) return;
 
 		auto layer = reinterpret_cast<CCLayer*>(this->getChildren()->objectAtIndex(0));
-
 
 		float coinsPositions3[3]{ 150.f, 207.f, 265.f };
 		float coinsPositions2[2]{ 170.f, 227.f };
@@ -63,14 +61,7 @@ namespace
 			nullptr, nullptr, nullptr
 		};
 		std::array<cocos2d::CCNode*, 4> nodes{
-			// stars
-			nullptr,
-			// orbs
-			nullptr,
-			// diamonds
-			nullptr,
-			// keys
-			nullptr
+			nullptr, nullptr, nullptr, nullptr
 		};
 		cocos2d::CCLabelBMFont* completionLabel = nullptr;
 		auto setCoinXPos = [&](std::size_t index, float position)
@@ -91,8 +82,11 @@ namespace
 			// typeinfo_cast prevents from considering the restart, edit and menu buttons as a CCNode
 			if (node && node->getChildrenCount() == 2 && typeinfo_cast<CCSprite*>(node->getChildren()->objectAtIndex(0)))
 			{
-				nodes.at(nodesCount) = node;
-				nodesCount++;
+				if (nodesCount < 4)
+				{
+					nodes.at(nodesCount) = node;
+					nodesCount++;
+				}
 			}
 
 			if (auto sprite = typeinfo_cast<CCSprite*>(node); sprite)
@@ -101,15 +95,21 @@ namespace
 					std::strcmp(getFrameName(sprite), "secretCoin_2_b_01_001.png") == 0 ||
 					std::strcmp(getFrameName(sprite), "secretCoin_b_01_001.png") == 0
 				) {
-					coins.at(coinsCount) = sprite;
-					coinsCount++;
+					if (coinsCount < 3)
+					{
+						coins.at(coinsCount) = sprite;
+						coinsCount++;
+					}
 				}
 				else if (
 					std::strcmp(getFrameName(sprite), "secretCoinUI2_001.png") == 0 ||
 					std::strcmp(getFrameName(sprite), "secretCoinUI_001.png") == 0
 				) {
-					coinsBg.at(coinsBgCount) = sprite;
-					coinsBgCount++;
+					if (coinsBgCount < 3)
+					{
+						coinsBg.at(coinsBgCount) = sprite;
+						coinsBgCount++;
+					}
 				}
 			}
 
@@ -139,14 +139,13 @@ namespace
 				break;
 
 			case 1:
-				for (std::size_t i = 0; i < coins.size(); i++)
+				for (std::size_t i = 0; i < 2; i++)
 					setCoinXPos(i, coinsPositions2[i]);
 
 				break;
 
 			case 2:
-				for (std::size_t i = 0; i < coins.size(); i++)
-					setCoinXPos(i, coinsPositions1[i]);
+				setCoinXPos(0, coinsPositions1[0]);
 
 				break;
 
@@ -204,19 +203,10 @@ namespace
 			{
 				if (playLayer->m_player1->m_isPlatformer)
 				{
-					// unk m_unkPoints; [[EndLevelLayer + 0x1E0] + 0x5D8]
-					if (MBO(int, MBO(void*, this, 0x1E0), 0x5D8))
-					{
-						// manual centering of time/points label (this sucks)
-						node->setPositionY(node->getPositionY() + (labelsCount == 0 ? 3.f : -3.f));
+					// manual centering of time/points label
+					node->setPositionY(node->getPositionY() + (labelsCount == 0 ? 3.f : -3.f));
 
-						labelsCountLimit = 2;
-					}
-					else
-					{
-						node->setPositionY(node->getPositionY() - 13.f);
-						labelsCountLimit = 1;
-					}
+					labelsCountLimit = 2;
 				}
 
 				textPosition.x = node->getPositionX();
