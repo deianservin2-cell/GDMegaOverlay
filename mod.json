@@ -21,11 +21,7 @@
 			"res/shadow.png"
 		]
 	},
-	"dependencies": [
-		{
-			"id": "geode.node-ids",
-			"version": ">=v1.9.1",
-			"importance": "required"
-		}
-	]
+	"dependencies": {
+		"geode.node-ids": ">=v1.9.1"
+	}
 }

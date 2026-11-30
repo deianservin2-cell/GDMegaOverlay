@@ -425,23 +425,140 @@ void GUI::saveStyle(const ghc::filesystem::path& name)
 	styleFile.close();
 }
 
+// Estilo original de GD Mega Overlay (valores extraidos de res/Style.style).
+// El archivo .style es un volcado binario de ImGuiStyle: solo vale con la misma version de
+// ImGui y la misma arquitectura. Con ImGui 1.89.9 en 64 bits el tamano cambio, y cargarlo a
+// ciegas dejaba los colores corruptos (ventanas azules). Por eso se aplica por campos.
+static void applyBuiltinStyle()
+{
+	ImGuiStyle& s = GUI::loadedStyle;
+	s = ImGuiStyle();
+	s.Alpha = 1.0f;
+	s.DisabledAlpha = 0.5f;
+	s.WindowPadding = ImVec2(15.0f, 15.0f);
+	s.WindowRounding = 0.0f;
+	s.WindowBorderSize = 0.0f;
+	s.WindowMinSize = ImVec2(32.0f, 32.0f);
+	s.WindowTitleAlign = ImVec2(0.5f, 0.5f);
+	s.WindowMenuButtonPosition = ImGuiDir_Left;
+	s.ChildRounding = 0.0f;
+	s.ChildBorderSize = 1.0f;
+	s.PopupRounding = 0.0f;
+	s.PopupBorderSize = 1.0f;
+	s.FramePadding = ImVec2(5.0f, 4.0f);
+	s.FrameRounding = 0.0f;
+	s.FrameBorderSize = 0.0f;
+	s.ItemSpacing = ImVec2(12.0f, 7.0f);
+	s.ItemInnerSpacing = ImVec2(8.0f, 6.0f);
+	s.CellPadding = ImVec2(4.0f, 2.0f);
+	s.TouchExtraPadding = ImVec2(0.0f, 0.0f);
+	s.IndentSpacing = 25.0f;
+	s.ColumnsMinSpacing = 6.0f;
+	s.ScrollbarSize = 10.0f;
+	s.ScrollbarRounding = 9.0f;
+	s.GrabMinSize = 5.0f;
+	s.GrabRounding = 0.0f;
+	s.LogSliderDeadzone = 4.0f;
+	s.TabRounding = 4.0f;
+	s.TabBorderSize = 0.0f;
+	s.TabMinWidthForCloseButton = 0.0f;
+	s.ColorButtonPosition = ImGuiDir_Right;
+	s.ButtonTextAlign = ImVec2(0.5f, 0.5f);
+	s.SelectableTextAlign = ImVec2(0.0f, 0.0f);
+	s.DisplayWindowPadding = ImVec2(19.0f, 19.0f);
+	s.DisplaySafeAreaPadding = ImVec2(3.0f, 3.0f);
+	s.MouseCursorScale = 1.0f;
+	s.AntiAliasedLines = true;
+	s.AntiAliasedLinesUseTex = true;
+	s.AntiAliasedFill = true;
+	s.CurveTessellationTol = 1.25f;
+	s.CircleTessellationMaxError = 1.60000002f;
+	s.Colors[ImGuiCol_Text] = ImVec4(0.800000012f, 0.800000012f, 0.829999983f, 1.0f);
+	s.Colors[ImGuiCol_TextDisabled] = ImVec4(1.0f, 0.0299999993f, 0.0299999993f, 1.0f);
+	s.Colors[ImGuiCol_WindowBg] = ImVec4(0.0941703916f, 0.0941694453f, 0.0941694453f, 1.0f);
+	s.Colors[ImGuiCol_ChildBg] = ImVec4(0.0700000003f, 0.0700000003f, 0.0900000036f, 1.0f);
+	s.Colors[ImGuiCol_PopupBg] = ImVec4(0.0599999987f, 0.0500000007f, 0.0700000003f, 1.0f);
+	s.Colors[ImGuiCol_Border] = ImVec4(0.430000007f, 0.430000007f, 0.5f, 0.5f);
+	s.Colors[ImGuiCol_BorderShadow] = ImVec4(0.920000017f, 0.910000026f, 0.879999995f, 0.0f);
+	s.Colors[ImGuiCol_FrameBg] = ImVec4(0.140000001f, 0.150000006f, 0.180000007f, 0.300000012f);
+	s.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.140000001f, 0.150000006f, 0.180000007f, 0.400000006f);
+	s.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.140000001f, 0.150000006f, 0.180000007f, 0.5f);
+	s.Colors[ImGuiCol_TitleBg] = ImVec4(0.685530901f, 0.171672463f, 0.717647076f, 1.0f);
+	s.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.685530901f, 0.171672463f, 0.717647076f, 1.0f);
+	s.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.685530901f, 0.171672463f, 0.717647076f, 1.0f);
+	s.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.100000001f, 0.0900000036f, 0.119999997f, 1.0f);
+	s.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.100000001f, 0.0900000036f, 0.119999997f, 1.0f);
+	s.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.800000012f, 0.800000012f, 0.829999983f, 0.310000002f);
+	s.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.560000002f, 0.560000002f, 0.579999983f, 1.0f);
+	s.Colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.0599999987f, 0.0500000007f, 0.0700000003f, 1.0f);
+	s.Colors[ImGuiCol_CheckMark] = ImVec4(0.0f, 0.800000012f, 0.0f, 0.611764729f);
+	s.Colors[ImGuiCol_SliderGrab] = ImVec4(0.800000012f, 0.800000012f, 0.829999983f, 0.310000002f);
+	s.Colors[ImGuiCol_SliderGrabActive] = ImVec4(0.0599999987f, 0.0500000007f, 0.0700000003f, 1.0f);
+	s.Colors[ImGuiCol_Button] = ImVec4(0.250237495f, 0.236481726f, 0.269058287f, 0.300000012f);
+	s.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.239999995f, 0.230000004f, 0.289999992f, 1.0f);
+	s.Colors[ImGuiCol_ButtonActive] = ImVec4(0.560000002f, 0.560000002f, 0.579999983f, 1.0f);
+	s.Colors[ImGuiCol_Header] = ImVec4(0.25999999f, 0.589999974f, 0.980000019f, 0.310000002f);
+	s.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.560000002f, 0.560000002f, 0.579999983f, 1.0f);
+	s.Colors[ImGuiCol_HeaderActive] = ImVec4(0.0599999987f, 0.0500000007f, 0.0700000003f, 1.0f);
+	s.Colors[ImGuiCol_Separator] = ImVec4(0.430000007f, 0.430000007f, 0.5f, 0.5f);
+	s.Colors[ImGuiCol_SeparatorHovered] = ImVec4(0.100000001f, 0.400000006f, 0.75f, 0.779999971f);
+	s.Colors[ImGuiCol_SeparatorActive] = ImVec4(0.100000001f, 0.400000006f, 0.75f, 1.0f);
+	s.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+	s.Colors[ImGuiCol_ResizeGripHovered] = ImVec4(0.560000002f, 0.560000002f, 0.579999983f, 1.0f);
+	s.Colors[ImGuiCol_ResizeGripActive] = ImVec4(0.0599999987f, 0.0500000007f, 0.0700000003f, 1.0f);
+	s.Colors[ImGuiCol_Tab] = ImVec4(0.595000029f, 0.0850000009f, 0.0850000009f, 1.0f);
+	s.Colors[ImGuiCol_TabHovered] = ImVec4(0.48999998f, 0.0700000003f, 0.0700000003f, 1.0f);
+	s.Colors[ImGuiCol_TabActive] = ImVec4(0.595000029f, 0.0850000009f, 0.0850000009f, 1.0f);
+	s.Colors[ImGuiCol_TabUnfocused] = ImVec4(0.420000017f, 0.0600000024f, 0.0600000024f, 1.0f);
+	s.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.420000017f, 0.0600000024f, 0.0600000024f, 1.0f);
+	s.Colors[ImGuiCol_PlotLines] = ImVec4(0.400000006f, 0.389999986f, 0.379999995f, 0.629999995f);
+	s.Colors[ImGuiCol_PlotLinesHovered] = ImVec4(0.25f, 1.0f, 0.0f, 1.0f);
+	s.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.400000006f, 0.389999986f, 0.379999995f, 0.629999995f);
+	s.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(0.25f, 1.0f, 0.0f, 1.0f);
+	s.Colors[ImGuiCol_TableHeaderBg] = ImVec4(0.189999998f, 0.189999998f, 0.200000003f, 1.0f);
+	s.Colors[ImGuiCol_TableBorderStrong] = ImVec4(0.310000002f, 0.310000002f, 0.349999994f, 1.0f);
+	s.Colors[ImGuiCol_TableBorderLight] = ImVec4(0.230000004f, 0.230000004f, 0.25f, 1.0f);
+	s.Colors[ImGuiCol_TableRowBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+	s.Colors[ImGuiCol_TableRowBgAlt] = ImVec4(1.0f, 1.0f, 1.0f, 0.0599999987f);
+	s.Colors[ImGuiCol_TextSelectedBg] = ImVec4(0.25f, 1.0f, 0.0f, 0.430000007f);
+	s.Colors[ImGuiCol_DragDropTarget] = ImVec4(1.0f, 1.0f, 0.0f, 0.899999976f);
+	s.Colors[ImGuiCol_NavHighlight] = ImVec4(0.25999999f, 0.589999974f, 0.980000019f, 1.0f);
+	s.Colors[ImGuiCol_NavWindowingHighlight] = ImVec4(1.0f, 1.0f, 1.0f, 0.699999988f);
+	s.Colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.800000012f, 0.800000012f, 0.800000012f, 0.200000003f);
+	s.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.100000001f, 0.100000001f, 0.100000001f, 0.730000019f);
+	GUI::fontScale = 16.f;
+}
+
 void GUI::loadStyle(const ghc::filesystem::path& name)
 {
 	std::ifstream styleFile(name, std::ios::binary);
-	if (styleFile)
-	{
-		styleFile.seekg(0, std::ios::end);
-		int size = styleFile.tellg();
-		styleFile.seekg(0, std::ios::beg);
 
+	if (!styleFile)
+	{
+		applyBuiltinStyle();
+		return;
+	}
+
+	styleFile.seekg(0, std::ios::end);
+	size_t size = static_cast<size_t>(styleFile.tellg());
+	styleFile.seekg(0, std::ios::beg);
+
+	// Solo se acepta si fue guardado con esta misma estructura (mismo tamano exacto).
+	if (size == sizeof(ImGuiStyle) || size == sizeof(ImGuiStyle) + sizeof(float))
+	{
 		styleFile.read((char*)&loadedStyle, sizeof(ImGuiStyle));
 
-		if(size > sizeof(ImGuiStyle))
+		if (size > sizeof(ImGuiStyle))
 			styleFile.read((char*)&fontScale, sizeof(float));
 		else
 			fontScale = 16.f;
 	}
-	
+	else
+	{
+		log::warn("Style: {} tiene un formato distinto ({} bytes, se esperaban {}); se usa el estilo por defecto", name.string(), size, sizeof(ImGuiStyle) + sizeof(float));
+		applyBuiltinStyle();
+	}
+
 	styleFile.close();
 }
 
