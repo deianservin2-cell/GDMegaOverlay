@@ -2,6 +2,7 @@
 #include "../GUI/GUI.h"
 #include "../util.hpp"
 #include "../Settings.hpp"
+#include "../FsCompat.hpp"
 #include <fstream>
 #include <imgui.h>
 
@@ -19,8 +20,6 @@ void JsonPatches::init()
 
 			jpatch.description = jsonPatch["description"];
 
-			//log::debug("Patch {} first opcode {}", jsonPatch["name"].get<std::string>(), std::stoul(jsonPatch["opcodes"][0]["address"].get<std::string>(), nullptr, 16));
-
 			for (const auto& patch : jsonPatch["opcodes"])
 			{
 				bool isCocos = patch.contains("lib") && patch["lib"].get<std::string>() == "libcocos2d.dll";
@@ -30,15 +29,15 @@ void JsonPatches::init()
 
 				auto gpatch = Mod::get()->patch(reinterpret_cast<void*>(base + address), util::hexToBytes(patch["on"]));
 				
-				if(gpatch.has_value())
+				if(gpatch.isOk())
 				{
 					auto gpatchptr = gpatch.unwrap();
-					gpatchptr->disable();
+					(void)gpatchptr->disable();
 
 					jpatch.patches.push_back(gpatchptr);
 				}
 				else
-					log::error("Error patching: {}", gpatch.err());
+					log::error("Error patching: {}", gpatch.unwrapErr());
 			}
 
 			patchGroup[jsonPatch["name"]] = jpatch;
@@ -49,13 +48,14 @@ void JsonPatches::init()
 
 	auto read_or_default = [](const std::string& modsName, nlohmann::json& mods)
 	{
+		auto filePath = toFs(Mod::get()->getResourcesDir() / modsName);
 
-		std::ifstream file(Mod::get()->getResourcesDir() / modsName);
+		std::ifstream file(filePath);
 
 		if (file.peek() == std::ifstream::traits_type::eof())
 		{
 			file.close();
-			std::ofstream file_write(Mod::get()->getResourcesDir() / modsName);
+			std::ofstream file_write(filePath);
 			file_write << mods;
 			file_write.close();
 		}
@@ -84,9 +84,6 @@ void JsonPatches::init()
 	read_or_default("player.json", patchesJson);
 	append_patches(JsonPatches::player, patchesJson["mods"]);
 	patchesJson = nlohmann::json::object();
-
-	// read_or_default("variables.json", patchesJson);
-	// append_patches(JsonPatches::variables, patchesJson["mods"]);
 }
 
 void JsonPatches::togglePatch(JsonPatches::patch_group_type& patchGroup, const std::string& name)
@@ -97,13 +94,13 @@ void JsonPatches::togglePatch(JsonPatches::patch_group_type& patchGroup, const s
 	{
 		for (const auto& patch : patches)
 			if (!patch->isEnabled())
-				patch->enable();
+				(void)patch->enable();
 	}
 	else
 	{
 		for (const auto& patch : patches)
 			if (patch->isEnabled())
-				patch->disable();
+				(void)patch->disable();
 	}
 }
 
