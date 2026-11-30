@@ -18,7 +18,7 @@ class $modify(PlayLayer)
 	void resetLevel()
 	{
 		for(auto&pair : HitboxMultiplier::memberRectForObject)
-	pair.first->m_objectRect = pair.second;
+			pair.first->m_objectRect = pair.second;
 
 		HitboxMultiplier::memberRectForObject.clear();
 		
@@ -43,7 +43,7 @@ void HitboxMultiplier::scaleHazard(GameObject* hazard)
 	
 	float scaleHazards[2] = {Settings::get<float>("level/hitbox_multiplier/scale_hazards/x", 1.f), Settings::get<float>("level/hitbox_multiplier/scale_hazards/y", 1.f)};
 
-	cocos2d::CCRect rect = (MBO(cocos2d::CCRect, hazard, 728));
+	cocos2d::CCRect rect = hazard->m_objectRect;
 
 	if (rect.origin.x == 0 && rect.origin.y == 0 || rect.size.width == 0 && rect.size.height == 0)
 		return;
@@ -55,28 +55,29 @@ void HitboxMultiplier::scaleHazard(GameObject* hazard)
 
 	scaleRect(&rect, scaleHazards[0], scaleHazards[1]);
 
-	MBO(cocos2d::CCRect, hazard, 728) = rect;
+	hazard->m_objectRect = rect;
 }
 
 class $modify(GameObject)
 {
-	cocos2d::CCRect m_objectRect;
+	struct Fields {
+		cocos2d::CCRect m_objectRect;
+	};
 
 	CCRect const& getObjectRect()
 	{
 		bool enabled = Settings::get<bool>("level/hitbox_multiplier", false);
 		
 		if (!enabled)
-			return reinterpret_cast<cocos2d::CCRect const& (__thiscall*)(GameObject*)>(base::get() + 0x13a570)(this);
-
-		bool all = Settings::get<bool>("level/hitbox_multiplier/scale_all", false);
+			return GameObject::getObjectRect();
 
 		float x = 1, y = 1;
 		
 		float scaleSlopes[2] = {Settings::get<float>("level/hitbox_multiplier/scale_slopes/x", 1.f), Settings::get<float>("level/hitbox_multiplier/scale_slopes/y", 1.f)};
 		float scalePlayer[2] = {Settings::get<float>("level/hitbox_multiplier/scale_player/x", 1.f), Settings::get<float>("level/hitbox_multiplier/scale_player/y", 1.f)};
 
-		if ((PlayerObject*)this == GameManager::get()->getGameLayer()->m_player1 || (PlayerObject*)this == GameManager::get()->getGameLayer()->m_player2)
+		auto pl = PlayLayer::get();
+		if (pl && ((PlayerObject*)this == pl->m_player1 || (PlayerObject*)this == pl->m_player2))
 		{
 			x = scalePlayer[0];
 			y = scalePlayer[1];
@@ -86,7 +87,7 @@ class $modify(GameObject)
 			switch(this->m_objectType)
 			{
 				default:
-					return reinterpret_cast<cocos2d::CCRect const& (__thiscall*)(GameObject*)>(base::get() + 0x13a570)(this);
+					return GameObject::getObjectRect();
 				case GameObjectType::Slope:
 					x = scaleSlopes[0];
 					y = scaleSlopes[1];
@@ -94,7 +95,7 @@ class $modify(GameObject)
 			}
 		}
 
-		cocos2d::CCRect rect = *reinterpret_cast<cocos2d::CCRect*(__thiscall*)(GameObject*)>(base::get() + 0x13a570)(this);
+		cocos2d::CCRect rect = GameObject::getObjectRect();
 		scaleRect(&rect, x, y);
 		m_fields->m_objectRect = rect;
 		return m_fields->m_objectRect;
