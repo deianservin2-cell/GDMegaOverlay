@@ -19,10 +19,10 @@ using namespace StartposSwitcher;
 using namespace geode::prelude;
 
 class $modify(CCKeyboardDispatcher) {
-	bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool arr)
+	bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool arr, double time)
 	{
 		if (!down || arr)
-			return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, arr);
+			return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, arr, time);
 		
 		int leftKey = Settings::get<int>("level/startpos_switcher/left", ImGuiKey_LeftArrow);
 		int rightKey = Settings::get<int>("level/startpos_switcher/right", ImGuiKey_RightArrow);
@@ -34,7 +34,7 @@ class $modify(CCKeyboardDispatcher) {
 		else if (convertedKey == rightKey)
 			change(true);
 
-		return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, arr);
+		return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, arr, time);
 	}
 };
 
@@ -68,10 +68,10 @@ class $modify(PlayLayer)
 		PlayLayer::onQuit();
 	}
 
-	bool init(GJGameLevel* p0, bool p1, bool p2)
+	bool init(GJGameLevel* p0, bool p1)
 	{
 		startposObjects.clear();
-		bool res = PlayLayer::init(p0, p1, p2);
+		bool res = PlayLayer::init(p0, p1);
 
 		if (startposObjects.size() > 0)
 		{
@@ -143,17 +143,17 @@ void StartposSwitcher::loadStartPos()
 	if (!startPosObject && index != -1)
 		return;
 
-	// delete the startposcheckpoint (see playlayer_resetlevel line 148 in ida)
-	int* startPosCheckpoint = (int*)PlayLayer::get() + 2949;
-	*startPosCheckpoint = 0;
+	auto pl = PlayLayer::get();
 
-	PlayLayer::get()->setStartPosObject(startPosObject);
+	// borra el checkpoint de startpos
+	pl->m_startPosCheckpoint = nullptr;
 
-	PlayLayer::get()->resetLevel();
+	pl->m_startPosObject = startPosObject;
 
-	// apparently you have to start music manually since gd only does it if you dont have a startpos???? (see
-	// playlayer_resetlevel line 272 in ida)
-	PlayLayer::get()->startMusic();
+	pl->resetLevel();
+
+	// hay que iniciar la música manualmente
+	pl->startMusic();
 
 	showLabel();
 }
