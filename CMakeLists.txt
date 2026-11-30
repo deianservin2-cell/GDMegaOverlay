@@ -43,6 +43,10 @@ endif()
 target_include_directories(${PROJECT_NAME} PRIVATE src/)
 
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
+file(READ "${CMAKE_CURRENT_BINARY_DIR}/_deps/bindings-src/bindings/2.2091/inline/LevelSettingsLayer.cpp" LSL_CPP)
+string(REPLACE "void LevelSettingsLayer::create(" "LevelSettingsLayer* LevelSettingsLayer::create(" LSL_CPP "${LSL_CPP}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/_deps/bindings-src/bindings/2.2091/inline/LevelSettingsLayer.cpp" "${LSL_CPP}")
+
 
 set(IMGUI_VERSION "v1.89.9")
 CPMAddPackage("gh:matcool/gd-imgui-cocos#geode")
