@@ -51,7 +51,7 @@ class $modify(ButtonsClass, EndLevelLayer)
 
 
 		CCObject* object;
-		CCARRAY_FOREACH(layer->getChildren(), object)
+		for (auto object : CCArrayExt<CCObject*>(layer->getChildren()))
 		{
 			if (auto menu = typeinfo_cast<CCMenu*>(object); menu && menu->getChildrenCount() > 1)
 				buttonsMenu = menu;
