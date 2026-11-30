@@ -40,12 +40,11 @@ Labels::Label Labels::setupLabel(const std::string& labelSettingName,
 
 class $modify(PlayLayer)
 {
-
-	bool init(GJGameLevel* p0, bool p1, bool p2)
+	bool init(GJGameLevel* p0, bool p1)
 	{
 		levelCompleted = false;
 		labels.clear();
-		bool res = PlayLayer::init(p0, p1, p2);
+		bool res = PlayLayer::init(p0, p1);
 
 		setupLabel(
 			"Cheat Indicator",
@@ -340,7 +339,7 @@ class $modify(PlayerObject)
 	void pushButton(PlayerButton btn)
 	{
 		if(ShowTrajectory::isSimulation)
-			return PlayerObject::pushButton(btn);
+			PlayerObject::pushButton(btn);
 
 		if (!clickRegistered)
 		{
