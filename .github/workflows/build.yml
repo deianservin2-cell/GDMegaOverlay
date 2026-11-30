@@ -27,3 +27,10 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         with:
           sdk: v6.1.0
+
+      - name: Upload .geode file
+        uses: actions/upload-artifact@v4
+        with:
+          name: GDMegaOverlay-geode
+          path: build/*.geode
+          if-no-files-found: warn
