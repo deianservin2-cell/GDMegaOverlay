@@ -29,6 +29,10 @@ file(GLOB SOURCES
 # Set up the mod binary
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
+# Geode 6 ya no incluye ghc::filesystem: este shim lo redirige a std::filesystem
+# en todos los archivos del mod (requiere src/ghc_compat.hpp)
+target_compile_options(${PROJECT_NAME} PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/src/ghc_compat.hpp)
+
 if (NOT DEFINED ENV{GEODE_SDK})
   message(FATAL_ERROR "Unable to find Geode SDK! Please define GEODE_SDK environment variable to point to Geode")
 else()
@@ -53,8 +57,8 @@ include(cmake/git.cmake)
 
 message("Getting modules\n")
 
-# discord-rpc ejecuta clang-format sobre su propio .clang-format (que esta roto
-# con LLVM nuevo). Vaciar la variable hace que no lo use.
+# discord-rpc ejecuta clang-format sobre su propio .clang-format (roto con LLVM nuevo).
+# Vaciar la variable hace que no lo use.
 set(CLANG_FORMAT_CMD "" CACHE FILEPATH "" FORCE)
 
 set(BUILD_PROGRAMS OFF)
