@@ -47,7 +47,7 @@ class $modify(CCKeyboardDispatcher)
 			holdingAdvance = down;
 
 		if (!down || arr)
-			return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, arr);
+			return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, arr, time);
 
 		if (convertedKey == advanceKey && PlayLayer::get())
 			targetSteps = PlayLayer::get()->m_gameState.m_unk1f8 + Settings::get<int>("macrobot/frame_step/steps", 1);
