@@ -1,5 +1,5 @@
 #include "../Common.h"
-
+#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/EffectGameObject.hpp>
@@ -19,16 +19,9 @@ void hideObject(GameObject* obj)
 					 obj->m_objectID == 1331)
 		return;
 
-	//setupLayers
-	CCSpriteBatchNode* t4 = MBO(CCSpriteBatchNode*, PlayLayer::get(), 1640);
-	CCSpriteBatchNode* t3 = MBO(CCSpriteBatchNode*, PlayLayer::get(), 1696);
-	CCSpriteBatchNode* t2 = MBO(CCSpriteBatchNode*, PlayLayer::get(), 1752);
-	CCSpriteBatchNode* t1 = MBO(CCSpriteBatchNode*, PlayLayer::get(), 1808);
-	CCSpriteBatchNode* b1 = MBO(CCSpriteBatchNode*, PlayLayer::get(), 1888);
-	CCSpriteBatchNode* b2 = MBO(CCSpriteBatchNode*, PlayLayer::get(), 1944);
-	CCSpriteBatchNode* b3 = MBO(CCSpriteBatchNode*, PlayLayer::get(), 2000);
-	CCSpriteBatchNode* b4 = MBO(CCSpriteBatchNode*, PlayLayer::get(), 2056);
-	CCSpriteBatchNode* b5 = MBO(CCSpriteBatchNode*, PlayLayer::get(), 2092);
+	auto pl = PlayLayer::get();
+	if (!pl)
+		return;
 
 	switch(obj->m_objectType)
 	{
@@ -43,39 +36,9 @@ void hideObject(GameObject* obj)
 			obj->setVisible(true);
 
 			if (!obj->getParent())
-			{
-				switch((int)obj->m_zLayer)
-				{
-					case -5:
-						b5->addChild(obj);
-						break;
-					case -3:
-						b4->addChild(obj);
-						break;
-					case -1:
-						b3->addChild(obj);
-						break;
-					case 1:
-						b2->addChild(obj);
-						break;
-					default:
-					case 3:
-						b1->addChild(obj);
-						break;
-					case 5:
-						t1->addChild(obj);
-						break;
-					case 7:
-						t2->addChild(obj);
-						break;
-					case 9:
-						t3->addChild(obj);
-						break;
-					case 11:
-						t4->addChild(obj);
-						break;
-				}
-			}
+				pl->m_objectLayer->addChild(obj);
+			break;
+		default:
 			break;
 	}
 }
@@ -89,26 +52,20 @@ class $modify(PlayLayer)
 		if (!Settings::get<bool>("level/layout_mode", false))
 			return;
 
-		//found in gjbasegamelayer::createbackground
+		if (this->m_background)
+			this->m_background->setColor({40, 62, 255});
 
-		CCSprite* bg = MBO(CCSprite*, this, 2500);
-		bg->setColor({40, 62, 255});
+		if (this->m_groundLayer)
+		{
+			this->m_groundLayer->updateGround01Color({40, 62, 255});
+			this->m_groundLayer->updateGround02Color({40, 62, 255});
+		}
 
-		//found in gjbasegamelayer::createmiddleground
-
-		GJMGLayer* mg = MBO(GJMGLayer*, this, 2516);
-
-		//idk how to set color of this womp womp
-
-		//found in gjbasegamelayer::creategroundlayer
-
-		GJGroundLayer* gl1 = MBO(GJGroundLayer*, this, 2508);
-		gl1->updateGround01Color({40, 62, 255});
-		gl1->updateGround02Color({40, 62, 255});
-
-		GJGroundLayer* gl2 = MBO(GJGroundLayer*, this, 2512);
-		gl2->updateGround01Color({40, 62, 255});
-		gl2->updateGround02Color({40, 62, 255});
+		if (this->m_groundLayer2)
+		{
+			this->m_groundLayer2->updateGround01Color({40, 62, 255});
+			this->m_groundLayer2->updateGround02Color({40, 62, 255});
+		}
 	}
 };
 
