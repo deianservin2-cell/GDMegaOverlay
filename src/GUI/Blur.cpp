@@ -18,9 +18,9 @@ GLuint VAO, VBO;
 
 class $modify(CCEGLView) {
 
-	void toggleFullScreen(bool value, bool borderless) {
+	void toggleFullScreen(bool value, bool borderless, bool fix) {
 		gdRenderTexture = nullptr;
-		CCEGLView::toggleFullScreen(value, borderless);
+		CCEGLView::toggleFullScreen(value, borderless, fix);
 	}
 
 	void resizeWindow(int width, int height)
@@ -31,6 +31,7 @@ class $modify(CCEGLView) {
 			gdRenderTexture->resize({(float)width, (float)height});
 	}
 };
+
 
 class $modify(CCNode) {
 	void visit() {
