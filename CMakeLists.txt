@@ -52,13 +52,19 @@ setup_geode_mod(${PROJECT_NAME})
 include(cmake/git.cmake)
 
 message("Getting modules\n")
-include(cmake/nhjson.cmake)
-include(cmake/discord-rpc.cmake)
-include(cmake/gdr.cmake)
+
+# discord-rpc ejecuta clang-format sobre su propio .clang-format (que esta roto
+# con LLVM nuevo). Vaciar la variable hace que no lo use.
+set(CLANG_FORMAT_CMD "" CACHE FILEPATH "" FORCE)
+
 set(BUILD_PROGRAMS OFF)
 set(BUILD_SHARED_LIBS OFF)
 set(BUILD_TESTING OFF)
 set(BUILD_EXAMPLES OFF)
+
+include(cmake/nhjson.cmake)
+include(cmake/discord-rpc.cmake)
+include(cmake/gdr.cmake)
 include(cmake/portable-file-dialogs.cmake)
 include(cmake/subprocess.cmake)
 
