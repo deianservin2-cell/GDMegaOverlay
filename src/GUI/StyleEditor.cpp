@@ -2,6 +2,7 @@
 #include "portable-file-dialogs.h"
 #include "Settings.hpp"
 #include "util.hpp"
+#include "../FsCompat.hpp"
 
 #include <imgui-cocos.hpp>
 
@@ -28,8 +29,8 @@ void GUI::drawStyleEditor()
     if(ImGui::MenuItem("Save"))
     {
         GUI::loadedStyle = style;
-        saveStyle(Mod::get()->getSaveDir() / "styles" / (styleName + ".style"));
-        GUI::styleCombo.setSelectedFilePath(Mod::get()->getSaveDir() / "styles" / (styleName + ".style"));
+                        saveStyle(toFs(Mod::get()->getSaveDir()) / "styles" / (styleName + ".style"));
+        GUI::styleCombo.setSelectedFilePath(toFs(Mod::get()->getSaveDir()) / "styles" / (styleName + ".style"));
     }
 
     ImGui::EndMenuBar();
