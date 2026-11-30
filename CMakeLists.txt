@@ -44,7 +44,8 @@ target_include_directories(${PROJECT_NAME} PRIVATE src/)
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
 set(IMGUI_VERSION "v1.89.2")
-CPMAddPackage("gh:geode-sdk/gd-imgui-cocos#main")
+CPMAddPackage("gh:matcool/gd-imgui-cocos#geode")
+
 
 
 
