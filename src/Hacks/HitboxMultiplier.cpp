@@ -6,12 +6,11 @@
 #include <Geode/modify/GameObject.hpp>
 
 #include "../Common.h"
-
 class $modify(PlayLayer)
 {
-	bool init(GJGameLevel* level, bool unk1, bool unk2)
+	bool init(GJGameLevel* level, bool unk1)
 	{
-		bool res = PlayLayer::init(level, unk1, unk2);
+		bool res = PlayLayer::init(level, unk1);
 		HitboxMultiplier::memberRectForObject.clear();
 		return res;
 	}
@@ -19,7 +18,7 @@ class $modify(PlayLayer)
 	void resetLevel()
 	{
 		for(auto&pair : HitboxMultiplier::memberRectForObject)
-			MBO(cocos2d::CCRect, pair.first, 728) = pair.second;
+	pair.first->m_objectRect = pair.second;
 
 		HitboxMultiplier::memberRectForObject.clear();
 		
