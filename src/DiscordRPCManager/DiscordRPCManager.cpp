@@ -19,7 +19,7 @@ using namespace DiscordRPCManager;
 
 class $modify(PlayLayer)
 {
-	bool init(GJGameLevel* level, bool unk1, bool unk2)
+	bool res = PlayLayer::init(level, unk1);
 	{
 		bool res = PlayLayer::init(level, unk1, unk2);
 		updateRPC(DiscordRPCManager::State::PLAYING_LEVEL, level);
