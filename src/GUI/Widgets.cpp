@@ -120,7 +120,7 @@ bool GUI::hotkey(const std::string& name, int* keyPointer, const ImVec2& size_ar
 	const bool focus_requested_by_code = focus_requested;
 	const bool focus_requested_by_tab = focus_requested && !focus_requested_by_code;
 
-	const bool hovered = ImGui::ItemHoverable(frame_bb, id);
+	const bool hovered = ImGui::ItemHoverable(frame_bb, id, ImGuiItemFlags_None);
 
 	if (hovered)
 	{
