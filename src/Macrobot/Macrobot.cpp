@@ -313,7 +313,7 @@ void Macrobot::handleAction(Action& action)
 
 	float timeDifference = timestamp - timeForKey[button];
 	float softclickTime = Settings::get<float>("clickpacks/softclicks_at", 0.1f);
-	float softclickTime = Settings::get<float>("clickpacks/softclicks_at", 0.1f);
+	
 
 	float minPitch = Settings::get<float>("clickpacks/click/min_pitch", 0.98f);
 	float maxPitch = Settings::get<float>("clickpacks/click/max_pitch", 1.02f);
