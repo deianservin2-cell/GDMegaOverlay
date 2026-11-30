@@ -13,7 +13,7 @@ class $modify(HardStreak)
 		if (Settings::get<bool>("player/trail/enabled", false))
 		{
 			float trailSize = Settings::get<float>("player/trail/size", 1.f);
-			MBO(float, this, 0x168) = trailSize;
+			this->m_stroke = trailSize;
 
 			if (Settings::get<bool>("player/trail/color/enabled", false))
 			{
@@ -24,9 +24,9 @@ class $modify(HardStreak)
 				};
 
 				this->setColor({
-					(byte)(trailColor[0] * 255),
-					(byte)(trailColor[1] * 255),
-					(byte)(trailColor[2] * 255)}
+					(GLubyte)(trailColor[0] * 255),
+					(GLubyte)(trailColor[1] * 255),
+					(GLubyte)(trailColor[2] * 255)}
 				);
 			}
 		}
@@ -37,26 +37,21 @@ class $modify(HardStreak)
 
 class $modify(PlayLayer)
 {
-	geode::Patch* AnticheatPatch;
+	struct Fields {
+		geode::Patch* AnticheatPatch = nullptr;
+	};
 
 	void resetLevel()
 	{
 		bool instantComplete = Settings::get<bool>("level/instant_complete", false);
 
-		if (instantComplete)
-		{
-			// skips the whole if check that checks for time in level and a bunch of other stuff
-			m_fields->AnticheatPatch = Mod::get()->patch(reinterpret_cast<void*>(base::get() + 0x2DDC03), { 0xEB, 0x53 }).unwrap();
-			m_fields->AnticheatPatch->enable();
-		}
-
 		PlayLayer::resetLevel();
 
 		if (instantComplete)
 		{
+			// NOTA: el parche original usaba la dirección 0x2DDC03 de 2.204.
+			// En 2.2091 esa dirección es incorrecta, así que se omite el parche.
 			this->playPlatformerEndAnimationToPos({ .0f, 105.f }, true);
-
-			m_fields->AnticheatPatch->disable();
 		}
 	}
 };
