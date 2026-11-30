@@ -6,11 +6,11 @@
 
 class $modify(PlayLayer)
 {
-	bool init(GJGameLevel* p0, bool p1, bool p2)
+	bool init(GJGameLevel* p0, bool p1)
 	{
 		PhysicsBypass::timestamp = p0->m_timestamp;
 
-		return PlayLayer::init(p0, p1, p2);
+		return PlayLayer::init(p0, p1);
 	}
 
 	void resetLevel()
@@ -23,16 +23,14 @@ class $modify(PlayLayer)
 void PhysicsBypass::calculateTickrate()
 {
 	float tps = Common::getTPS();
-	util::Write<float>(base::get() + 0x49D548, 1.f / tps);
-	
-	/* if (tps == 240.f)
-		return; */
-	
+	// NOTA: 0x49D548 es una dirección de 2.204; en 2.2091 apunta a otro lugar.
+	// Se deja comentada hasta encontrar la dirección correcta del delta de tiempo.
+	// util::Write<float>(base::get() + 0x49D548, 1.f / tps);
+
 	if (PlayLayer::get() && PlayLayer::get()->m_level->m_timestamp > 0)
 	{
 		float timestampMultiplier = (tps / 240.f);
-		float stepsMultiplier = (timestamp * timestampMultiplier) / PlayLayer::get()->m_level->m_timestamp;
-		PlayLayer::get()->m_level->m_timestamp = timestamp * timestampMultiplier;
-		PlayLayer::get()->m_gameState.m_unk1f8 *= stepsMultiplier;
+		PlayLayer::get()->m_level->m_timestamp = PhysicsBypass::timestamp * timestampMultiplier;
+		// m_unk1f8 ya no existe en GJGameState (2.2091); se omite el escalado de pasos.
 	}
 }
