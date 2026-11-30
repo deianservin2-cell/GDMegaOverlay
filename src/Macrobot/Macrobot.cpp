@@ -385,17 +385,9 @@ void Macrobot::MPlayerCheckpoint::fromPlayer(PlayerObject *player, bool fullCapt
 	this->yPos = player->m_position.y;
 	this->rotationRate = player->m_rotationSpeed;
 	this->lastSnappedTo = player->m_objectSnappedTo;
-	this->lastSnappedTo2 = MBO(GameObject*, player, 1724);
 	this->isOnSlope = player->m_isOnSlope;
 	this->wasOnSlope = player->m_wasOnSlope;
 	this->isOnGround = player->m_isOnGround;
-
-	if (fullCapture)
-	{
-		this->randomProperties.reserve(2268);
-		for (int i = 0; i < 2265; i++)
-			this->randomProperties.push_back(MBO(float, player, 160 + i));
-	}
 }
 
 void Macrobot::MPlayerCheckpoint::apply(PlayerObject* player, bool fullRestore)
@@ -403,37 +395,10 @@ void Macrobot::MPlayerCheckpoint::apply(PlayerObject* player, bool fullRestore)
 	if (PlayLayer::get()->m_gameState.m_currentProgress <= 0)
 		return;
 
+	// Antes se copiaba memoria cruda del PlayerObject (offsets de 2.204 x86). En 2.2091 x64
+	// eso podia pisar punteros y cerrar el juego, asi que solo se restauran campos con nombre.
 	if (fullRestore)
-	{
-		//this range contains a value that makes orb y vel work, if it doesnt work on future gd updates change this
-		for (int i = 1410; i < 1700; i++)
-		{
-			if (this->randomProperties[i] < 10000 && this->randomProperties[i] > -10000)
-			{
-				*reinterpret_cast<float *>(reinterpret_cast<uintptr_t>(player) + 160 + i) = this->randomProperties[i];
-			}
-		}
-
-		for (int i = 1794; i < 2265; i++)
-		{
-			if (this->randomProperties[i] < 10000 && this->randomProperties[i] > -10000)
-			{
-				*reinterpret_cast<float *>(reinterpret_cast<uintptr_t>(player) + 160 + i) = this->randomProperties[i];
-			}
-		}
-
-		//this first range contains a value that makes the player turn big if its < 100? tf
-		for (int i = 100; i < 1300; i++)
-		{
-			if (this->randomProperties[i] < 10000 && this->randomProperties[i] > -10000)
-			{
-				*reinterpret_cast<float *>(reinterpret_cast<uintptr_t>(player) + 160 + i) = this->randomProperties[i];
-			}
-		}
-
 		player->m_objectSnappedTo = this->lastSnappedTo;
-		MBO(GameObject*, player, 1724) = this->lastSnappedTo2; // get this in checkjumpsnaptoobject
-	}
 
 	player->m_yVelocity = this->yVel;
 	player->setRotation(this->rotation);
@@ -627,7 +592,6 @@ void Macrobot::drawMacroTable()
 				PhysicsBypass::calculateTickrate();
 
 				layer->stopAllActions();
-				MBO(float, layer, 10960) = 0;//startgamedelayed
 				layer->startGame();
 				layer->resetLevelFromStart();
 

@@ -25,7 +25,7 @@ class $modify(CCScheduler)
 
 			// bool m_isPaused; [PlayLayer + 0x2F17]
 			if (
-				MBO(bool, playLayer, 0x2F17) &&
+				playLayer->m_isPaused &&
 				runningScene && runningScene->getChildrenCount() > 1
 			) {
 				runningScene->getChildByID("PauseLayer")->setVisible(!Settings::get<bool>("general/hide_pause/menu"));

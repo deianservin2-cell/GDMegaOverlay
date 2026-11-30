@@ -129,7 +129,6 @@ void Recorder::start_audio()
 		PlayLayer::get()->getChildByID("EndLevelLayer")->removeFromParent();
 	
 	PlayLayer::get()->stopAllActions();
-	MBO(float, PlayLayer::get(), 10960) = 0;//startgamedelayed
 	PlayLayer::get()->startGame();
 	PlayLayer::get()->resetLevelFromStart();
 	recorder.m_recording = false;
@@ -197,7 +196,6 @@ void Recorder::start()
 		PlayLayer::get()->getChildByID("EndLevelLayer")->removeFromParent();
 	
 	PlayLayer::get()->stopAllActions();
-	MBO(float, PlayLayer::get(), 10960) = 0;//startgamedelayed
 	PlayLayer::get()->startGame();
 	PlayLayer::get()->resetLevelFromStart();
 
@@ -391,7 +389,7 @@ void Recorder::handle_recording(GJBaseGameLayer *play_layer, float dt)
 		}
 		
 		tfx += dt;
-		float timewarp = MBO(float, PlayLayer::get(), 724);
+		float timewarp = PlayLayer::get()->m_gameState.m_timeWarp;
 
 		auto frame_dt = 1. / static_cast<double>(m_fps) * timewarp;
 		auto time = tfx + m_extra_t - m_last_frame_t;
