@@ -85,7 +85,7 @@ void Clickpacks::drawGUI()
 {
 	GUI::modalPopup("Clickpacks", [] {
 
-		static GUI::DirectoryCombo clickpackP1Combo("Clickpack P1", Mod::get()->getSaveDir() / "clickpacks", "clickpacks/path");
+		static GUI::DirectoryCombo clickpackP1Combo("Clickpack P1", toFs(Mod::get()->getSaveDir() / "clickpacks"), "clickpacks/path");
 		
 		if(clickpackP1Combo.draw())
 		{
@@ -96,7 +96,7 @@ void Clickpacks::drawGUI()
 				Common::showWithPriority(FLAlertLayer::create("Error", "The folder is not a valid clickpack!", "Ok"));
 		}
 
-		static GUI::DirectoryCombo clickpackP2Combo("Clickpack P2", Mod::get()->getSaveDir() / "clickpacks", "clickpacks/path_2");
+		static GUI::DirectoryCombo clickpackP2Combo("Clickpack P2", toFs(Mod::get()->getSaveDir() / "clickpacks"), "clickpacks/path_2");
 		
 		if(clickpackP2Combo.draw())
 		{
