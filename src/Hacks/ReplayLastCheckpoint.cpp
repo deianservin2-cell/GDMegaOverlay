@@ -50,8 +50,8 @@ class $modify(ButtonsClass, EndLevelLayer)
 		CCMenu* buttonsMenu = nullptr;
 
 
-		CCObject* object;
-		for (auto object : CCArrayExt<CCObject*>(layer->getChildren()))
+		
+			for (auto object : CCArrayExt<CCObject*>(layer->getChildren()))
 		{
 			if (auto menu = typeinfo_cast<CCMenu*>(object); menu && menu->getChildrenCount() > 1)
 				buttonsMenu = menu;
@@ -61,20 +61,18 @@ class $modify(ButtonsClass, EndLevelLayer)
 		practiceSprite->setScale(1.f);
 		auto practiceButton = CCMenuItemSpriteExtra::create(
 			practiceSprite,
-			buttonsMenu,
+			this,
 			menu_selector(ButtonsClass::onReset)
-		);
-
-		if (buttonsMenu->getChildrenCount() == 2)
+		);if (buttonsMenu->getChildrenCount() == 2)
 		{
-			getChild<CCMenuItemSpriteExtra>(buttonsMenu, 0)->setPositionX(-100.f);
-			getChild<CCMenuItemSpriteExtra>(buttonsMenu, 1)->setPositionX(100.f);
+			buttonsMenu->getChildByType<CCMenuItemSpriteExtra>(0)->setPositionX(-100.f);
+			buttonsMenu->getChildByType<CCMenuItemSpriteExtra>(1)->setPositionX(100.f);
 		}
 		else
 		{
-			getChild<CCMenuItemSpriteExtra>(buttonsMenu, 0)->setPositionX(-130.f);
-			getChild<CCMenuItemSpriteExtra>(buttonsMenu, 1)->setPositionX(130.f);
-			getChild<CCMenuItemSpriteExtra>(buttonsMenu, 2)->setPositionX(-45.f);
+			buttonsMenu->getChildByType<CCMenuItemSpriteExtra>(0)->setPositionX(-130.f);
+			buttonsMenu->getChildByType<CCMenuItemSpriteExtra>(1)->setPositionX(130.f);
+			buttonsMenu->getChildByType<CCMenuItemSpriteExtra>(2)->setPositionX(-45.f);
 			practiceButton->setPositionX(45.f);
 		}
 
