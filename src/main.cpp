@@ -28,18 +28,20 @@ using namespace geode::prelude;
 #include "GUI/Blur.h"
 #include "GUI/DirectoryCombo.h"
 
+static void makeDir(const char* name)
+{
+	auto p = toFs(Mod::get()->getSaveDir() / name);
+	if (!std::filesystem::exists(p))
+		std::filesystem::create_directory(p);
+}
+
 void init()
 {
-	if (!ghc::filesystem::exists(Mod::get()->getSaveDir() / "macros"))
-		ghc::filesystem::create_directory(Mod::get()->getSaveDir() / "macros");
-	if (!ghc::filesystem::exists(Mod::get()->getSaveDir() / "renders"))
-		ghc::filesystem::create_directory(Mod::get()->getSaveDir() / "renders");
-	if (!ghc::filesystem::exists(Mod::get()->getSaveDir() / "clickpacks"))
-		ghc::filesystem::create_directory(Mod::get()->getSaveDir() / "clickpacks");
-	if (!ghc::filesystem::exists(Mod::get()->getSaveDir() / "styles"))
-		ghc::filesystem::create_directory(Mod::get()->getSaveDir() / "styles");
-	if (!ghc::filesystem::exists(Mod::get()->getSaveDir() / "fonts"))
-		ghc::filesystem::create_directory(Mod::get()->getSaveDir() / "fonts");
+	makeDir("macros");
+	makeDir("renders");
+	makeDir("clickpacks");
+	makeDir("styles");
+	makeDir("fonts");
 
 	JsonPatches::init();
 	DiscordRPCManager::init();
@@ -100,7 +102,7 @@ void initGUI()
 			ImGui::EndDisabled();
 
 		float speedhack = Settings::get<float>("general/speedhack/value", 1.f);
-		if (GUI::inputFloat("##SpeedhackValue", &speedhack), 0.0000001f, 1000.f)
+		if (GUI::inputFloat("##SpeedhackValue", &speedhack, 0.0000001f, 1000.f))
 		{
 			if (speedhack > 0)
 				Mod::get()->setSavedValue<float>("general/speedhack/value", speedhack);
@@ -455,9 +457,9 @@ void initGUI()
 			ImGui::InputText("Search", &GUI::searchBar);
 
 		if (GUI::button("Open Resources Folder"))
-			ShellExecute(0, NULL, string::wideToUtf8(Mod::get()->getResourcesDir().wstring()).c_str(), NULL, NULL, SW_SHOW);
+			ShellExecute(0, NULL, string::wideToUtf8(toFs(Mod::get()->getResourcesDir()).wstring()).c_str(), NULL, NULL, SW_SHOW);
 		if (GUI::button("Open Save Folder"))
-			ShellExecute(0, NULL, string::wideToUtf8(Mod::get()->getSaveDir().wstring()).c_str(), NULL, NULL, SW_SHOW);
+			ShellExecute(0, NULL, string::wideToUtf8(toFs(Mod::get()->getSaveDir()).wstring()).c_str(), NULL, NULL, SW_SHOW);
 		if (GUI::button("Reset Windows"))
 			GUI::resetDefault();
 		if(GUI::button("Show Style Editor"))
