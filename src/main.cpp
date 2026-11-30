@@ -8,6 +8,7 @@ using namespace geode::prelude;
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include <imgui-cocos.hpp>
 #include <misc/cpp/imgui_stdlib.h>
+#include "FsCompat.hpp"
 #include <nlohmann/json.hpp>
 #include <filesystem>
 #include <fstream>
