@@ -153,9 +153,9 @@ class $modify(ShowHitboxesEditorHook, LevelEditorLayer)
 
 class $modify(ShowHitboxesProcessCommandsHook, GJBaseGameLayer)
 {
-	void processCommands(float dt)
+	void processCommands(float dt, bool isHalfTick, bool isLastTick)
 	{
-		GJBaseGameLayer::processCommands(dt);
+		GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
 		GJBaseGameLayerProcessCommands(this);
 	}
 };

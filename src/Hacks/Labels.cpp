@@ -327,10 +327,10 @@ void Labels::GJBaseGameLayerProcessCommands(GJBaseGameLayer *self)
 
 class $modify(LabelsProcessCommandsHook, GJBaseGameLayer)
 {
-	void processCommands(float dt)
+	void processCommands(float dt, bool isHalfTick, bool isLastTick)
 	{
 		Labels::GJBaseGameLayerProcessCommands(this);
-		GJBaseGameLayer::processCommands(dt);
+		GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
 	}
 };
 

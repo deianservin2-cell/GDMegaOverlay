@@ -364,9 +364,9 @@ void Macrobot::GJBaseGameLayerProcessCommands(GJBaseGameLayer* self)
 
 class $modify(MacrobotProcessCommandsHook, GJBaseGameLayer)
 {
-	void processCommands(float dt)
+	void processCommands(float dt, bool isHalfTick, bool isLastTick)
 	{
-		GJBaseGameLayer::processCommands(dt);
+		GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
 		Macrobot::GJBaseGameLayerProcessCommands(this);
 	}
 };
