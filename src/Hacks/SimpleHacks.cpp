@@ -13,7 +13,7 @@ class $modify(HardStreak)
 		if (Settings::get<bool>("player/trail/enabled", false))
 		{
 			float trailSize = Settings::get<float>("player/trail/size", 1.f);
-			this->m_stroke = trailSize;
+			this->m_pulseSize = trailSize;
 
 			if (Settings::get<bool>("player/trail/color/enabled", false))
 			{
