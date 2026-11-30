@@ -146,7 +146,7 @@ void StartposSwitcher::loadStartPos()
 	auto pl = PlayLayer::get();
 
 	// borra el checkpoint de startpos
-	pl->m_startPosCheckpoint = nullptr;
+	
 
 	pl->m_startPosObject = startPosObject;
 
