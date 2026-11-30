@@ -26,6 +26,11 @@
 #include <Geode/binding/GJAccountManager.hpp>
 #include <Geode/binding/GameManager.hpp>
 
+// TODO: la semilla aleatoria de GD vivia en base+0x4F24A8 (2.204, 32 bits). Sin direccion
+// para 2.2091 x64 se deja como no-op: los macros pueden desincronizarse en niveles con random.
+static int getRandomSeed() { return 0; }
+static void setRandomSeed(int) {}
+
 using namespace geode::prelude;
 using namespace Macrobot;
 #define m_currentProgress m_levelTime * Common::getTPS()
@@ -87,10 +92,10 @@ class $modify(PlayLayer)
 			
 			PlayLayer::loadFromCheckpoint(checkpoint);
 
-			*(int*)((char*)base::get() + 0x4F24A8) = checkpointData.randomSeed;
+			setRandomSeed(checkpointData.randomSeed);
 
 			checkpointData.p1.apply(this->m_player1, true);
-			if (MBO(bool, this, 878))
+			if (this->m_gameState.m_isDualMode)
 				checkpointData.p2.apply(this->m_player2, true);
 		}
 		else
@@ -129,10 +134,10 @@ class $modify(PlayLayer)
 
 					macro.framerate = Common::getTPS();
 
-					macro.seed = *(int*)((char*)base::get() + 0x4F24A8);
+					macro.seed = getRandomSeed();
 				}
 				else
-					*(int*)((char*)base::get() + 0x4F24A8) = macro.seed;
+					setRandomSeed(macro.seed);
 			}
 
 			resetFrame = false;
@@ -150,7 +155,7 @@ class $modify(PlayLayer)
 			if (playerMode == RECORDING)
 			{
 				//TODO only do this when necessary
-				bool isDual = MBO(bool, this, 878);
+				bool isDual = this->m_gameState.m_isDualMode;
 
 				Macrobot::recordAction(PlayerButton::Jump, this->m_gameState.m_currentProgress + 1, false, true);
 				if (isDual)
@@ -269,7 +274,7 @@ class $modify(CheckpointObject)
 		{
 			CheckpointData data;
 			data.frame = PlayLayer::get()->m_gameState.m_currentProgress;
-			data.randomSeed = *(int*)((char*)base::get() + 0x4F24A8);
+			data.randomSeed = getRandomSeed();
 			data.p1.fromPlayer(PlayLayer::get()->m_player1, true);
 			data.p2.fromPlayer(PlayLayer::get()->m_player2, true);
 
@@ -345,8 +350,6 @@ void Macrobot::handleAction(Action& action)
 
 void Macrobot::GJBaseGameLayerProcessCommands(GJBaseGameLayer* self)
 {
-	reinterpret_cast<void(__thiscall *)(GJBaseGameLayer *)>(base::get() + 0x1BD240)(self);
-
 	if (playerMode == PLAYBACK && PlayLayer::get())
 	{
 		uint32_t gameFrame = self->m_gameState.m_currentProgress;
@@ -359,10 +362,14 @@ void Macrobot::GJBaseGameLayerProcessCommands(GJBaseGameLayer* self)
 	}
 }
 
-$execute
+class $modify(MacrobotProcessCommandsHook, GJBaseGameLayer)
 {
-	Mod::get()->hook(reinterpret_cast<void *>(base::get() + 0x1BD240), &GJBaseGameLayerProcessCommands, "GJBaseGameLayer::processCommands", tulip::hook::TulipConvention::Thiscall);
-}
+	void processCommands(float dt)
+	{
+		GJBaseGameLayer::processCommands(dt);
+		Macrobot::GJBaseGameLayerProcessCommands(this);
+	}
+};
 
 void Macrobot::MPlayerCheckpoint::fromPlayer(PlayerObject *player, bool fullCapture)
 {

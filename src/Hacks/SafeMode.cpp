@@ -72,6 +72,9 @@ void SafeMode::updateState()
 {
 	for (auto& patch : patches)
 	{
+		if (!patch)
+			continue;
+
 		if (Settings::get<bool>("level/safe_mode/enabled"))
 		{
 			if (!patch->isEnabled())
@@ -87,9 +90,8 @@ void SafeMode::updateState()
 
 $execute
 {
-	for (std::size_t i = 0; i < PATCHES_SIZE; i++)
-	{
-		patches[i] = Mod::get()->patch(reinterpret_cast<void*>(base::get() + std::get<0>(opcodes[i])), std::get<1>(opcodes[i])).unwrap();
-		patches[i]->disable();
-	}
+	// Los offsets de opcodes[] son de GD 2.204 (32 bits). GD 2.2091 es de 64 bits,
+	// asi que esas direcciones no sirven: parchearlas corrompe el juego.
+	// Se dejan desactivados hasta tener las direcciones de 2.2091 x64.
+	log::warn("SafeMode: parches desactivados (offsets de 2.204 no validos en 2.2091 x64)");
 }

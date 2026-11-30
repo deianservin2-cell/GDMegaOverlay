@@ -12,6 +12,15 @@ using namespace geode::prelude;
 
 void JsonPatches::init()
 {
+	// Las direcciones de res/hacks/*.json son de GD 2.204 (32 bits).
+	// En 2.2091 (64 bits) no valen, asi que no se aplica ningun parche.
+	constexpr bool kApplyJsonPatches = false;
+	if (!kApplyJsonPatches)
+	{
+		log::warn("JsonPatches: desactivados (direcciones de 2.204 no validas en 2.2091 x64)");
+		return;
+	}
+
 	auto append_patches = [](JsonPatches::patch_group_type& patchGroup, nlohmann::json& mods)
 	{
 		for (const auto& jsonPatch : mods)	

@@ -14,6 +14,7 @@
 #include <Geode/modify/ShaderLayer.hpp>
 #include <Geode/modify/CCDirector.hpp>
 #include <Geode/Geode.hpp>
+#include <Geode/platform/windows.hpp>
 
 using namespace geode::prelude;
 using namespace Record;
@@ -36,9 +37,20 @@ void glViewportHook(GLint a, GLint b, GLsizei c, GLsizei d)
 
 $execute
 {
-	void (__stdcall *glViewportFunc)(GLint, GLint, GLsizei, GLsizei) = glViewport;
-	addr = reinterpret_cast<uintptr_t>(glViewportFunc);
-	Mod::get()->hook(reinterpret_cast<void *>(addr), &glViewportHook, "glViewport", tulip::hook::TulipConvention::Stdcall);
+	HMODULE gl = GetModuleHandleA("opengl32.dll");
+	void* target = gl ? reinterpret_cast<void*>(GetProcAddress(gl, "glViewport")) : nullptr;
+
+	if (!target)
+	{
+		log::error("Record: no se encontro glViewport, hook omitido");
+		return;
+	}
+
+	addr = reinterpret_cast<uintptr_t>(target);
+
+	auto res = Mod::get()->hook(target, &glViewportHook, "glViewport", tulip::hook::TulipConvention::Stdcall);
+	if (res.isErr())
+		log::error("Record: fallo el hook de glViewport: {}", res.unwrapErr());
 }
 
 class $modify(ShaderLayer)

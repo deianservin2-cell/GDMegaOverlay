@@ -4,6 +4,7 @@
 
 #include <Geode/modify/CCDrawNode.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 
 using namespace ShowHitboxes;
@@ -43,7 +44,8 @@ void ShowHitboxes::drawForPlayer(CCDrawNode* node, PlayerObject* player)
 	if (!player)
 		return;
 
-	CCRect* rect1 = reinterpret_cast<CCRect*(__thiscall*)(GameObject*)>(base::get() + 0x13a570)(player);
+	CCRect rectValue1 = static_cast<GameObject*>(player)->getObjectRect();
+	CCRect* rect1 = &rectValue1;
 	CCRect rect2 = player->m_vehicleSize >= 1.f ? getObjectRect(*rect1, 0.25f, 0.25f) : getObjectRect(*rect1, 0.4f, 0.4f);
 	drawRectangleHitbox(node, *rect1, ccColor4B(255, 0, 0, 5));
 	drawRectangleHitbox(node, rect2, ccColor4B(0, 255, 0, 5));
@@ -69,10 +71,9 @@ void ShowHitboxes::forceDraw(GJBaseGameLayer* self, bool editor)
 		return;
 
 	debugDrawing = true;
-	reinterpret_cast<void(__thiscall*)(cocos2d::CCLayer*)>(base::get() + (editor ? 0x248420 : 0x1986f0))(
-		self);
+	self->updateDebugDraw();
 
-	bool isDual = MBO(bool, self, 878);
+	bool isDual = self->m_gameState.m_isDualMode;
 	bool trail = Settings::get<bool>("level/show_hitbox/queue_enabled", false);
 
 	drawForPlayer(getDrawNode(), self->m_player1);
@@ -101,8 +102,6 @@ void ShowHitboxes::forceDraw(GJBaseGameLayer* self, bool editor)
 
 void LevelEditorLayerUpdateEditor(LevelEditorLayer* self, float dt)
 {
-	reinterpret_cast<void(__thiscall *)(LevelEditorLayer *, float)>(base::get() + 0x23f720)(self, dt);
-
 	dead = false;
 
 	forceDraw(self, true);
@@ -110,8 +109,6 @@ void LevelEditorLayerUpdateEditor(LevelEditorLayer* self, float dt)
 
 void GJBaseGameLayerProcessCommands(GJBaseGameLayer* self)
 {
-	reinterpret_cast<void(__thiscall *)(GJBaseGameLayer *)>(base::get() + 0x1BD240)(self);
-
 	bool show = Settings::get<bool>("level/show_hitbox/enabled", false);
 	bool trail = Settings::get<bool>("level/show_hitbox/queue_enabled", false);
 	bool onDeath = Settings::get<bool>("level/show_hitbox/on_death", false);
@@ -119,9 +116,10 @@ void GJBaseGameLayerProcessCommands(GJBaseGameLayer* self)
 	if (!show || !trail || onDeath)
 		return;
 
-	bool isDual = MBO(bool, self, 878);
+	bool isDual = self->m_gameState.m_isDualMode;
 
-	CCRect* rect1 = reinterpret_cast<CCRect*(__thiscall*)(GameObject*)>(base::get() + 0x13a570)(self->m_player1);
+	CCRect rectValue1 = static_cast<GameObject*>(self->m_player1)->getObjectRect();
+	CCRect* rect1 = &rectValue1;
 	CCRect rect2 = self->m_player1->m_vehicleSize >= 1.f ? getObjectRect(*rect1, 0.25f, 0.25f) : getObjectRect(*rect1, 0.4f, 0.4f);
 
 	player1Queue.push_back({*rect1, rect2});
@@ -134,7 +132,8 @@ void GJBaseGameLayerProcessCommands(GJBaseGameLayer* self)
 	if (!isDual)
 		return;
 
-	rect1 = reinterpret_cast<CCRect*(__thiscall*)(GameObject*)>(base::get() + 0x13a570)(self->m_player2);
+	rectValue1 = static_cast<GameObject*>(self->m_player2)->getObjectRect();
+	rect1 = &rectValue1;
 	rect2 = self->m_player2->m_vehicleSize >= 1.f ? getObjectRect(*rect1, 0.25f, 0.25f) : getObjectRect(*rect1, 0.4f, 0.4f);
 
 	player2Queue.push_back({*rect1, rect2});
@@ -143,11 +142,23 @@ void GJBaseGameLayerProcessCommands(GJBaseGameLayer* self)
 		player2Queue.pop_front();
 }
 
-$execute
+class $modify(ShowHitboxesEditorHook, LevelEditorLayer)
 {
-	Mod::get()->hook(reinterpret_cast<void *>(base::get() + 0x23f720), &LevelEditorLayerUpdateEditor, "LevelEditorLayer::updateEditor", tulip::hook::TulipConvention::Thiscall);
-	Mod::get()->hook(reinterpret_cast<void *>(base::get() + 0x1BD240), &GJBaseGameLayerProcessCommands, "GJBaseGameLayer::processCommands", tulip::hook::TulipConvention::Thiscall);
-}
+	void updateEditor(float dt)
+	{
+		LevelEditorLayer::updateEditor(dt);
+		LevelEditorLayerUpdateEditor(this, dt);
+	}
+};
+
+class $modify(ShowHitboxesProcessCommandsHook, GJBaseGameLayer)
+{
+	void processCommands(float dt)
+	{
+		GJBaseGameLayer::processCommands(dt);
+		GJBaseGameLayerProcessCommands(this);
+	}
+};
 
 class $modify(CCDrawNode)
 {

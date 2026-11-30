@@ -35,19 +35,40 @@ static void makeDir(const char* name)
 		std::filesystem::create_directory(p);
 }
 
+template <class F>
+static void initStep(const char* name, F&& fn)
+{
+	try
+	{
+		log::info("[init] {} ...", name);
+		fn();
+		log::info("[init] {} OK", name);
+	}
+	catch (const std::exception& e)
+	{
+		log::error("[init] {} FALLO: {}", name, e.what());
+	}
+	catch (...)
+	{
+		log::error("[init] {} FALLO (excepcion desconocida)", name);
+	}
+}
+
 void init()
 {
-	makeDir("macros");
-	makeDir("renders");
-	makeDir("clickpacks");
-	makeDir("styles");
-	makeDir("fonts");
+	initStep("crear carpetas", [] {
+		makeDir("macros");
+		makeDir("renders");
+		makeDir("clickpacks");
+		makeDir("styles");
+		makeDir("fonts");
+	});
 
-	JsonPatches::init();
-	DiscordRPCManager::init();
-	Macrobot::getMacros();
-	Clickpacks::init();
-	Common::updateCheating();
+	initStep("JsonPatches::init", [] { JsonPatches::init(); });
+	initStep("DiscordRPCManager::init", [] { DiscordRPCManager::init(); });
+	initStep("Macrobot::getMacros", [] { Macrobot::getMacros(); });
+	initStep("Clickpacks::init", [] { Clickpacks::init(); });
+	initStep("Common::updateCheating", [] { Common::updateCheating(); });
 
 	GUI::setLateInit([] {
 		Common::calculateFramerate();

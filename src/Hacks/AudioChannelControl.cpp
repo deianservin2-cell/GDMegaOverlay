@@ -78,10 +78,10 @@ class $modify(PlayLayer)
 
 $execute
 {
-	void* setVolumeAddress = reinterpret_cast<void*>(GetProcAddress(
-		reinterpret_cast<HMODULE>(util::fmod_base), "?setVolume@ChannelControl@FMOD@@QAG?AW4FMOD_RESULT@@M@Z"));
-
-	Mod::get()->hook(setVolumeAddress, &AudioChannelControl::setVolumeHook, "setVolumeHook", tulip::hook::TulipConvention::Stdcall);
+	// El nombre decorado anterior (...QAG...) es de 32 bits y no existe en el fmod.dll
+	// de 64 bits, asi que GetProcAddress devolvia null y se hookeaba la direccion 0.
+	// Hook desactivado hasta tener el nombre/convencion correctos para x64.
+	log::warn("AudioChannelControl: hook de FMOD setVolume desactivado");
 
 	AudioChannelControl::speed = 1.f;
 }

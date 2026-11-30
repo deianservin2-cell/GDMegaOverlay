@@ -12,6 +12,7 @@
 #include <Geode/modify/LevelEditorLayer.hpp>
 
 #include <Geode/Geode.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 
 using namespace geode::prelude;
 using namespace Labels;
@@ -292,10 +293,7 @@ class $modify(LevelEditorLayer)
 void Labels::GJBaseGameLayerProcessCommands(GJBaseGameLayer *self)
 {
 	if (!GameManager::sharedState()->getPlayLayer()) 
-	{
-		reinterpret_cast<void(__thiscall *)(GJBaseGameLayer *)>(base::get() + 0x1BD240)(self);
 		return;
-	}
 
 	if (labelsCreated)
 	{
@@ -325,14 +323,16 @@ void Labels::GJBaseGameLayerProcessCommands(GJBaseGameLayer *self)
 
 	lastFrameDead = dead;
 	dead = false;
-
-	reinterpret_cast<void(__thiscall *)(GJBaseGameLayer *)>(base::get() + 0x1BD240)(self);
 }
 
-$execute
+class $modify(LabelsProcessCommandsHook, GJBaseGameLayer)
 {
-	Mod::get()->hook(reinterpret_cast<void *>(base::get() + 0x1BD240), &GJBaseGameLayerProcessCommands, "GJBaseGameLayer::processCommands", tulip::hook::TulipConvention::Thiscall);
-}
+	void processCommands(float dt)
+	{
+		Labels::GJBaseGameLayerProcessCommands(this);
+		GJBaseGameLayer::processCommands(dt);
+	}
+};
 
 class $modify(PlayerObject)
 {
