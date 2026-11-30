@@ -1,14 +1,16 @@
 {
-	"geode": "2.0.0-beta.26",
+	"geode": "6.1.0",
 	"gd": {
-		"win": "2.204"
+		"win": "2.2091"
 	},
 	"version": "v2.11.1",
 	"id": "maxnu.gd_mega_overlay",
 	"name": "GD Mega Overlay",
 	"developers": ["maxnu", "SpaghettDev"],
 	"description": "Free, feature-rich, gui-integrated geometry dash mod menu",
-	"repository": "https://github.com/maxnut/GDMegaOverlay",
+	"links": {
+		"source": "https://github.com/maxnut/GDMegaOverlay"
+	},
 	"resources": {
 		"files": [
 			"res/hacks/*.json",
@@ -21,9 +23,9 @@
 	},
 	"dependencies": [
 		{
-            "id": "geode.node-ids",
-            "version": ">=v1.9.1",
-            "importance": "required"
-        }
+			"id": "geode.node-ids",
+			"version": ">=v1.9.1",
+			"importance": "required"
+		}
 	]
 }
