@@ -28,6 +28,7 @@ file(GLOB SOURCES
 
 # Set up the mod binary
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
+target_compile_definitions(${PROJECT_NAME} PRIVATE IMGUI_DEFINE_MATH_OPERATORS)
 
 # Geode 6 ya no incluye ghc::filesystem: este shim lo redirige a std::filesystem
 # en todos los archivos del mod (requiere src/ghc_compat.hpp)
