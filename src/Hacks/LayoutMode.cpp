@@ -143,16 +143,18 @@ class $modify(EffectGameObject)
 	}
 };
 
-void lightningFlash(GJBaseGameLayer* self, cocos2d::CCPoint* a, cocos2d::CCPoint* b, cocos2d::ccColor3B* c, float d, float e, int f, bool g, float h)
+class $modify(GJBaseGameLayer)
 {
-	if (Settings::get<bool>("level/layout_mode", false))
-		return;
-	
-	reinterpret_cast<void(__thiscall *)(GJBaseGameLayer *, cocos2d::CCPoint*, cocos2d::CCPoint*, cocos2d::ccColor3B*, float, float, int, bool, float)>(base::get() + 0x1C8D50)(self, a, b, c, d, e, f, g, h);
-}
+	void lightningFlash(CCPoint p0, CCPoint p1, ccColor3B p2, float p3, float p4, int p5, bool p6, float p7)
+	{
+		if (Settings::get<bool>("level/layout_mode", false))
+			return;
+
+		GJBaseGameLayer::lightningFlash(p0, p1, p2, p3, p4, p5, p6, p7);
+	}
+};
 
 $execute
 {
-	Mod::get()->hook(reinterpret_cast<void *>(base::get() + 0x1C8D50), &lightningFlash, "GJBaseGameLayer::lightningFlash", tulip::hook::TulipConvention::Thiscall);
 	Common::sectionLoopFunctions.push_back({hideObject, "level/layout_mode"});
 }
