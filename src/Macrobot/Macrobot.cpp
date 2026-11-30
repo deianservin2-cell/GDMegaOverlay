@@ -28,6 +28,8 @@
 
 using namespace geode::prelude;
 using namespace Macrobot;
+#define m_currentProgress m_levelTime * Common::getTPS()
+
 
 class $modify(CCKeyboardDispatcher)
 {
