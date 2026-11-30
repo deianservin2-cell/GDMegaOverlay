@@ -28,26 +28,23 @@ namespace
 	{
 		auto* texture = sprite_node->getTexture();
 
-		CCDictElement* el;
-
 		auto* frame_cache = CCSpriteFrameCache::sharedSpriteFrameCache();
 		auto* cached_frames = public_cast(frame_cache, m_pSpriteFrames);
 		const auto rect = sprite_node->getTextureRect();
-		CCDICT_FOREACH(cached_frames, el)
-		{
-			auto* frame = static_cast<CCSpriteFrame*>(el->getObject());
 
-			if (frame->getTexture() == texture && frame->getRect() == rect)
-				return el->getStrKey();
-		};
+		for (auto [key, obj] : CCDictionaryExt<std::string, CCSpriteFrame*>(cached_frames))
+		{
+			if (obj->getTexture() == texture && obj->getRect() == rect)
+			{
+				static std::string name;
+				name = key;
+				return name.c_str();
+			}
+		}
 
 		return "none";
 	}
 }
-
-class $modify(EndLevelLayer)
-{
-	void showLayer(bool unk)
 	{
 		EndLevelLayer::showLayer(unk);
 
