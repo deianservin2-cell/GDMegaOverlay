@@ -2,6 +2,7 @@
 #include "../ConstData.h"
 #include "../GUI/GUI.h"
 #include "../Hacks/ShowTrajectory.h"
+#include "../FsCompat.hpp"
 
 #include "../util.hpp"
 #include "AudioRecord.h"
