@@ -2,6 +2,7 @@
 #include "../Common.h"
 #include "../GUI/GUI.h"
 #include "../Settings.hpp"
+#include "../FsCompat.hpp"
 
 #include "AudioRecord.h"
 #include "Macrobot.h"
@@ -58,9 +59,9 @@ class $modify(PlayLayer)
 		PlayLayer::onQuit();
 	}
 
-	bool init(GJGameLevel* level, bool unk1, bool unk2)
+	bool init(GJGameLevel* level, bool unk1)
 	{
-		bool res = PlayLayer::init(level, unk1, unk2);
+		bool res = PlayLayer::init(level, unk1);
 		return res;
 	}
 
@@ -387,7 +388,8 @@ void Recorder::handle_recording(GJBaseGameLayer *play_layer, float dt)
 			m_extra_t = time - frame_dt;
 			m_last_frame_t = tfx;
 
-			float time = (static_cast<float>(play_layer->m_gameState.m_unk1f8) / Common::getTPS()) * 1000.f;
+			float time = static_cast<float>(play_layer->m_gameState.m_levelTime) * 1000.f;
+
 			time += PlayLayer::get()->m_levelSettings->m_songOffset * 1000.f;
 
 			FMOD::Channel* audioChannel;
@@ -445,7 +447,8 @@ void Record::drawWindow()
 		{
 			if (!ghc::filesystem::exists("ffmpeg.exe"))
 			{
-				auto process = subprocess::Popen(string::wideToUtf8((Mod::get()->getResourcesDir() / "get_ffmpeg.exe").wstring()));
+				auto process = subprocess::Popen(string::wideToUtf8(toFs(Mod::get()->getResourcesDir() / "get_ffmpeg.exe").wstring()));
+
 				try
 				{
 					process.close();
@@ -458,7 +461,8 @@ void Record::drawWindow()
 
 			if (ghc::filesystem::exists("ffmpeg.exe"))
 			{
-				renderPath = pfd::save_file("Save Render", string::wideToUtf8((Mod::get()->getSaveDir() / "renders").wstring()), { "Video Files", "*.mp4"}).result();
+				renderPath = pfd::save_file("Save Render", string::wideToUtf8(toFs(Mod::get()->getSaveDir() / "renders").wstring()), { "Video Files", "*.mp4"}).result();
+
 				
 				if(ghc::filesystem::path(renderPath).extension().string().empty())
 					renderPath.append(".mp4");
