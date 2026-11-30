@@ -1,4 +1,3 @@
-
 #include "Common.h"
 #include "Hacks/AudioChannelControl.h"
 #include "Macrobot/Macrobot.h"
@@ -313,13 +312,11 @@ void Common::uncompleteLevel()
 	}
 	GJGameLevel* level = PlayLayer::get()->m_level;
 
-	//uncompleteLevel()
-	reinterpret_cast<void(__thiscall *)(GameStatsManager*, GJGameLevel*)>(base::get() + 0x170400)(GameStatsManager::sharedState(), level);
+	GameStatsManager::sharedState()->uncompleteLevel(level);
 	level->m_practicePercent = 0;
 	level->m_normalPercent = 0;
 	level->m_newNormalPercent2 = 0;
 	level->m_orbCompletion = 0;
-	level->m_54 = 0;
 	level->m_k111 = 0;
 	level->m_bestPoints = 0;
 	level->m_bestTime = 0;
