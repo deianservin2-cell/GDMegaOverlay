@@ -8,6 +8,9 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/ShaderLayer.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/GameManager.hpp>
+#include <Geode/modify/CCTextInputNode.hpp>
 
 using namespace geode::prelude;
 
@@ -59,6 +62,14 @@ class $modify(CodeHacksPlayerObject, PlayerObject)
 
 		PlayerObject::toggleGhostEffect(type);
 	}
+
+	void update(float dt)
+	{
+		PlayerObject::update(dt);
+
+		if (m_robotFire && hackOn("No Robot Fire"))
+			m_robotFire->setVisible(false);
+	}
 };
 
 class $modify(CodeHacksShaderLayer, ShaderLayer)
@@ -72,5 +83,87 @@ class $modify(CodeHacksShaderLayer, ShaderLayer)
 		}
 
 		ShaderLayer::visit();
+	}
+};
+
+class $modify(CodeHacksGameLayer, GJBaseGameLayer)
+{
+	void updateZoom(float zoom, float duration, int easing, float rate, int uniqueID, int controlID)
+	{
+		if (hackOn("No Camera Zoom"))
+			return;
+
+		GJBaseGameLayer::updateZoom(zoom, duration, easing, rate, uniqueID, controlID);
+	}
+
+	void updateCameraOffsetX(float offsetX, float duration, int easingType, float easingRate, int uniqueID, int controlID)
+	{
+		if (hackOn("No Camera Move"))
+			return;
+
+		GJBaseGameLayer::updateCameraOffsetX(offsetX, duration, easingType, easingRate, uniqueID, controlID);
+	}
+
+	void updateCameraOffsetY(float offsetY, float duration, int easingType, float easingRate, int uniqueID, int controlID)
+	{
+		if (hackOn("No Camera Move"))
+			return;
+
+		GJBaseGameLayer::updateCameraOffsetY(offsetY, duration, easingType, easingRate, uniqueID, controlID);
+	}
+
+	void toggleFlipped(bool flip, bool noEffects)
+	{
+		if (hackOn("No Mirror Portal"))
+			return;
+
+		GJBaseGameLayer::toggleFlipped(flip, noEffects);
+	}
+};
+
+class $modify(CodeHacksGameManager, GameManager)
+{
+	bool isIconUnlocked(int id, IconType type)
+	{
+		if (hackOn("Icon Bypass"))
+			return true;
+
+		return GameManager::isIconUnlocked(id, type);
+	}
+
+	bool isColorUnlocked(int id, UnlockType type)
+	{
+		if (hackOn("Icon Bypass"))
+			return true;
+
+		return GameManager::isColorUnlocked(id, type);
+	}
+};
+
+class $modify(CodeHacksTextInput, CCTextInputNode)
+{
+	bool onTextFieldInsertText(cocos2d::CCTextFieldTTF* sender, char const* text, int len, cocos2d::enumKeyCodes key)
+	{
+		bool noFilter = hackOn("Character Filter");
+		bool noLength = hackOn("Text Length");
+
+		if (!noFilter && !noLength)
+			return CCTextInputNode::onTextFieldInsertText(sender, text, len, key);
+
+		// Se quitan los limites solo durante esta llamada y se restauran despues.
+		std::string savedChars = m_allowedChars;
+		int savedLength = m_maxLabelLength;
+
+		if (noFilter)
+			m_allowedChars.clear();
+		if (noLength)
+			m_maxLabelLength = 100000;
+
+		bool res = CCTextInputNode::onTextFieldInsertText(sender, text, len, key);
+
+		m_allowedChars = savedChars;
+		m_maxLabelLength = savedLength;
+
+		return res;
 	}
 };

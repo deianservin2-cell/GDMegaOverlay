@@ -19,6 +19,13 @@ static const std::set<std::string> kImplemented = {
 	"No Spider Dash",
 	"No Ghost Trail",
 	"No Shaders",
+	"No Camera Move",
+	"No Camera Zoom",
+	"No Mirror Portal",
+	"No Robot Fire",
+	"Icon Bypass",
+	"Character Filter",
+	"Text Length",
 };
 
 void JsonPatches::init()
