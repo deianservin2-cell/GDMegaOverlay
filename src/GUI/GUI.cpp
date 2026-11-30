@@ -488,5 +488,5 @@ void GUI::setStyle()
 
 bool GUI::shouldRender()
 {
-	return isVisible && !shouldRenderGuard();
+		return isVisible && !shortcutLoop;
 }
