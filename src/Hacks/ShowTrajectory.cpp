@@ -60,9 +60,8 @@ class $modify(HardStreak)
 
 class $modify(EffectGameObject)
 {
-    void triggerObject(GJBaseGameLayer *p0, int p1, const gd::vector<int> *p2)
+    void triggerObject(GJBaseGameLayer *p0, int p1, const std::vector<int> *p2)
     {
-        //log::debug("is simulation {}", isSimulation);
         if(isSimulation)
             return;
         
@@ -129,11 +128,11 @@ class $modify(GJBaseGameLayer)
         GJBaseGameLayer::handleButton(p0, p1, p2);
     }
 
-    void collisionCheckObjects(PlayerObject* p0, gd::vector<GameObject*>* vec, int p2, float p3)
+    void collisionCheckObjects(PlayerObject* p0, std::vector<GameObject*>* vec, int p2, float p3)
     {
         if (isSimulation) 
         {
-            gd::vector<GameObject*> extra = *vec;
+            std::vector<GameObject*> extra = *vec;
             
             auto new_end = std::remove_if(vec->begin(), vec->end(), [&](GameObject* p1) {
                 bool result = p1->m_objectType != GameObjectType::Solid &&
@@ -174,11 +173,10 @@ class $modify(GJBaseGameLayer)
 
         getDrawNode()->setVisible(true);
         getDrawNode()->clear();
-        MBO(bool, getDrawNode(), 0x135) = false; //idk what this is but without it segments dont draw on online levels
 
         simulationForPlayer(player1, player2, this->m_player1);
 
-        if(MBO(bool, this, 878))
+        if(this->m_gameState.m_isDualMode)
             simulationForPlayer(player1, player2, this->m_player2);
 
         isSimulation = false;
@@ -190,11 +188,11 @@ class $modify(GJBaseGameLayer)
 class $modify(PlayLayer)
 {
 
-bool init(GJGameLevel* level, bool unk1, bool unk2)
+bool init(GJGameLevel* level, bool unk1)
 {
     player1 = nullptr;
     player2 = nullptr;
-	bool res = PlayLayer::init(level, unk1, unk2);
+	bool res = PlayLayer::init(level, unk1);
 	createPlayers();
     this->m_debugDrawNode->getParent()->addChild(getDrawNode());
     getDrawNode()->setZOrder(this->m_debugDrawNode->getZOrder());
@@ -210,14 +208,6 @@ void destroyPlayer(PlayerObject *p0, GameObject *p1)
     }
     
     PlayLayer::destroyPlayer(p0, p1);
-}
-
-void incrementJumps()
-{
-    if(isSimulation)
-        return;
-    
-    PlayLayer::incrementJumps();
 }
 
 void playEndAnimationToPos(cocos2d::CCPoint p0)
@@ -257,18 +247,15 @@ void ShowTrajectory::drawForPlayer(PlayerObject* player)
 	if (!player)
 		return;
 
-	CCRect* rect1 = reinterpret_cast<CCRect*(__thiscall*)(GameObject*)>(base::get() + 0x13a570)(player);
-	CCRect rect2 = player->m_vehicleSize >= 1.f ? ShowHitboxes::getObjectRect(*rect1, 0.25f, 0.25f) : ShowHitboxes::getObjectRect(*rect1, 0.4f, 0.4f);
-	drawRectangleHitbox(getDrawNode(), *rect1, ccColor4B(255, 0, 0, 0), ccColor4B(255, 0, 0, 255));
+	CCRect rect1 = player->getObjectRect();
+	CCRect rect2 = player->m_vehicleSize >= 1.f ? ShowHitboxes::getObjectRect(rect1, 0.25f, 0.25f) : ShowHitboxes::getObjectRect(rect1, 0.4f, 0.4f);
+	drawRectangleHitbox(getDrawNode(), rect1, ccColor4B(255, 0, 0, 0), ccColor4B(255, 0, 0, 255));
 	drawRectangleHitbox(getDrawNode(), rect2, ccColor4B(0, 255, 0, 0), ccColor4B(0, 255, 0, 255));
 }
 
 void ShowTrajectory::resetCollisionLog(PlayerObject* self)
 {
-    self->m_unk4e8->removeAllObjects();
-    self->m_unk4ec->removeAllObjects();
-    self->m_unk4f0->removeAllObjects();
-    self->m_unk4f4->removeAllObjects();
+    // Los campos m_unk4e8..m_unk4f4 ya no existen en PlayerObject (2.2091).
 }
 
 void ShowTrajectory::iterateForPlayer(PlayerObject* player, bool pressing, bool isPlayer2)
@@ -291,8 +278,6 @@ void ShowTrajectory::iterateForPlayer(PlayerObject* player, bool pressing, bool 
     {
         CCPoint playerPrevPos = player->getPosition();
         
-        //resetCollisionLog
-        //reinterpret_cast<void(__thiscall *)(PlayerObject *)>(base::get() + 0x2C8080)(player);
         resetCollisionLog(player);
         
         PlayLayer::get()->checkCollisions(player, dt, false);
