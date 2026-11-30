@@ -5,6 +5,7 @@
 
 #include "WindowAction.h"
 #include "../Settings.hpp"
+#include "../FsCompat.hpp"
 
 #include <fstream>
 #include <sstream>
@@ -131,29 +132,32 @@ void GUI::init()
 	
 	windowPositions = json::object();
 
-	ghc::filesystem::path defaultStylePath = Mod::get()->getSaveDir() / "styles" / "default.style";
-	ghc::filesystem::copy(Mod::get()->getResourcesDir() / "Style.style", defaultStylePath, ghc::filesystem::copy_options::overwrite_existing);
+	std::filesystem::path saveDir = toFs(Mod::get()->getSaveDir());
+	std::filesystem::path resDir = toFs(Mod::get()->getResourcesDir());
 
-	ghc::filesystem::path defaultFontPath = Mod::get()->getSaveDir() / "fonts" / "Roboto-Regular.ttf";
-	ghc::filesystem::copy(Mod::get()->getResourcesDir() / "Roboto-Regular.ttf", defaultFontPath, ghc::filesystem::copy_options::overwrite_existing);
+	std::filesystem::path defaultStylePath = saveDir / "styles" / "default.style";
+	std::filesystem::copy(resDir / "Style.style", defaultStylePath, std::filesystem::copy_options::overwrite_existing);
 
-	styleCombo = DirectoryCombo("Style", Mod::get()->getSaveDir() / "styles", "menu/style_path");
-	fontCombo = DirectoryCombo("Font", Mod::get()->getSaveDir() / "fonts", "menu/font_path");
+	std::filesystem::path defaultFontPath = saveDir / "fonts" / "Roboto-Regular.ttf";
+	std::filesystem::copy(resDir / "Roboto-Regular.ttf", defaultFontPath, std::filesystem::copy_options::overwrite_existing);
+
+	styleCombo = DirectoryCombo("Style", saveDir / "styles", "menu/style_path");
+	fontCombo = DirectoryCombo("Font", saveDir / "fonts", "menu/font_path");
 
 	std::string fontPath = Settings::get<std::string>("menu/font_path", string::wideToUtf8(defaultFontPath.wstring()));
 	
-	if(fontPath.empty() || !ghc::filesystem::exists(fontPath))
+	if(fontPath.empty() || !std::filesystem::exists(fontPath))
 		fontPath = string::wideToUtf8(defaultFontPath.wstring());
 
 	std::string stylePath = Settings::get<std::string>("menu/style_path", string::wideToUtf8(defaultStylePath.wstring()));
-	if(stylePath.empty() || !ghc::filesystem::exists(stylePath))
+	if(stylePath.empty() || !std::filesystem::exists(stylePath))
 		stylePath = string::wideToUtf8(defaultStylePath.wstring());
 	
 	GUI::loadStyle(stylePath);
 	setFont(fontPath);
 
 	shortcuts.clear();
-	shadowTexture = cocos2d::CCTextureCache::get()->addImage(string::wideToUtf8((Mod::get()->getResourcesDir() / "shadow.png").wstring()).c_str(), true);
+	shadowTexture = cocos2d::CCTextureCache::get()->addImage(string::wideToUtf8((resDir / "shadow.png").wstring()).c_str(), true);
 	load();
 }
 
@@ -301,11 +305,13 @@ void GUI::save()
 		windowPositions[w.name]["h"] = (float)w.size.y / (float)ImGui::GetIO().DisplaySize.y;
 	}
 
-	std::ofstream f(Mod::get()->getSaveDir() / "windows.json");
+	std::filesystem::path saveDir = toFs(Mod::get()->getSaveDir());
+
+	std::ofstream f(saveDir / "windows.json");
 	f << windowPositions.dump(4);
 	f.close();
 
-	f.open(Mod::get()->getSaveDir() / "shortcuts.json");
+	f.open(saveDir / "shortcuts.json");
 	json shortcutArray = json::array();
 
 	for (Shortcut& s : shortcuts)
@@ -319,18 +325,21 @@ void GUI::save()
 	f << shortcutArray.dump(4);
 	f.close();
 
-	Mod::get()->saveData();
+	(void)Mod::get()->saveData();
 }
 
 void GUI::load()
 {
-	std::ifstream f(Mod::get()->getSaveDir() / "windows.json");
+	std::filesystem::path saveDir = toFs(Mod::get()->getSaveDir());
+	std::filesystem::path resDir = toFs(Mod::get()->getResourcesDir());
+
+	std::ifstream f(saveDir / "windows.json");
 
 	if (!f)
 	{
 		f.close();
 
-		f.open(Mod::get()->getResourcesDir() / "default_windows.json");
+		f.open(resDir / "default_windows.json");
 	}
 
 	if (f)
@@ -350,7 +359,7 @@ void GUI::load()
 	}
 	f.close();
 
-	f.open(Mod::get()->getSaveDir() / "shortcuts.json");
+	f.open(saveDir / "shortcuts.json");
 	if (f)
 	{
 		std::stringstream buffer;
@@ -378,7 +387,7 @@ void GUI::load()
 
 void GUI::resetDefault()
 {
-	std::ifstream f(Mod::get()->getResourcesDir() / "default_windows.json");
+	std::ifstream f(toFs(Mod::get()->getResourcesDir()) / "default_windows.json");
 
 	if (f)
 	{
@@ -479,5 +488,5 @@ void GUI::setStyle()
 
 bool GUI::shouldRender()
 {
-	return isVisible && !shortcutLoop;
+	return isVisible && !shouldRenderGuard();
 }
