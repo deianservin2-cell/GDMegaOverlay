@@ -31,8 +31,11 @@ GameObject* getClosestObject(std::vector<GameObject*>& vec, StartPosObject* star
 
 void setupStartPos(StartPosObject* startPos)
 {
-    LevelSettingsObject* startPosSettings = (LevelSettingsObject*)startPos->m_unknown;
+    LevelSettingsObject* startPosSettings = startPos->m_startSettings;
     LevelSettingsObject* levelSettings = PlayLayer::get()->m_levelSettings;
+
+    if (!startPosSettings || !levelSettings)
+        return;
 
     startPosSettings->m_startDual = levelSettings->m_startDual;
     startPosSettings->m_startMode = levelSettings->m_startMode;
@@ -49,29 +52,29 @@ void setupStartPos(StartPosObject* startPos)
         switch(obj->m_objectID)
         {
             case 12:
-				startPosSettings->m_startMode = 0;
-				break;
-			case 13:
-				startPosSettings->m_startMode = 1;
-				break;
-			case 47:
-				startPosSettings->m_startMode = 2;
-				break;
-			case 111:
-				startPosSettings->m_startMode = 3;
-				break;
-			case 660:
-				startPosSettings->m_startMode = 4;
-				break;
-			case 745:
-				startPosSettings->m_startMode = 5;
-				break;
-			case 1331:
-				startPosSettings->m_startMode = 6;
-				break;
+                startPosSettings->m_startMode = 0;
+                break;
+            case 13:
+                startPosSettings->m_startMode = 1;
+                break;
+            case 47:
+                startPosSettings->m_startMode = 2;
+                break;
+            case 111:
+                startPosSettings->m_startMode = 3;
+                break;
+            case 660:
+                startPosSettings->m_startMode = 4;
+                break;
+            case 745:
+                startPosSettings->m_startMode = 5;
+                break;
+            case 1331:
+                startPosSettings->m_startMode = 6;
+                break;
             case 1933:
-				startPosSettings->m_startMode = 7;
-				break;
+                startPosSettings->m_startMode = 7;
+                break;
         }
     }
 
@@ -85,37 +88,36 @@ void setupStartPos(StartPosObject* startPos)
         switch(obj->m_objectID)
         {
             case 200:
-				startPosSettings->m_startSpeed = Speed::Slow;
-				break;
-			case 201:
-				startPosSettings->m_startSpeed = Speed::Normal;
-				break;
-			case 202:
-				startPosSettings->m_startSpeed = Speed::Fast;
-				break;
-			case 203:
-				startPosSettings->m_startSpeed = Speed::Faster;
-				break;
-			case 1334:
-				startPosSettings->m_startSpeed = Speed::Fastest;
-				break;
+                startPosSettings->m_startSpeed = Speed::Slow;
+                break;
+            case 201:
+                startPosSettings->m_startSpeed = Speed::Normal;
+                break;
+            case 202:
+                startPosSettings->m_startSpeed = Speed::Fast;
+                break;
+            case 203:
+                startPosSettings->m_startSpeed = Speed::Faster;
+                break;
+            case 1334:
+                startPosSettings->m_startSpeed = Speed::Fastest;
+                break;
         }
     }
 }
 
 class $modify(PlayLayer)
 {
-    bool init(GJGameLevel* level, bool unk1, bool unk2)
+    bool init(GJGameLevel* level, bool unk1)
     {
         dualPortals.clear();
         gamemodePortals.clear();
-        miniPortals.clear();
         miniPortals.clear();
         speedChanges.clear();
         mirrorPortals.clear();
         startPositions.clear();
 
-        return PlayLayer::init(level, unk1, unk2);
+        return PlayLayer::init(level, unk1);
     }
 
     void resetLevel()
@@ -138,35 +140,35 @@ class $modify(PlayLayer)
             case 31:
                 startPositions.push_back((StartPosObject*)obj);
                 break;
-			case 12:
-			case 13:
-			case 47:
-			case 111:
-			case 660:
-			case 745:
-			case 1331:
+            case 12:
+            case 13:
+            case 47:
+            case 111:
+            case 660:
+            case 745:
+            case 1331:
             case 1933:
-				gamemodePortals.push_back(obj);
-				break;
-			case 45:
-			case 46:
-				mirrorPortals.push_back(obj);
-				break;
-			case 99:
-			case 101:
-				miniPortals.push_back(obj);
-				break;
-			case 286:
-			case 287:
-				dualPortals.push_back(obj);
-				break;
-			case 200:
-			case 201:
-			case 202:
-			case 203:
-			case 1334:
-				speedChanges.push_back(obj);
-				break;
+                gamemodePortals.push_back(obj);
+                break;
+            case 45:
+            case 46:
+                mirrorPortals.push_back(obj);
+                break;
+            case 99:
+            case 101:
+                miniPortals.push_back(obj);
+                break;
+            case 286:
+            case 287:
+                dualPortals.push_back(obj);
+                break;
+            case 200:
+            case 201:
+            case 202:
+            case 203:
+            case 1334:
+                speedChanges.push_back(obj);
+                break;
         }
     }
 };
