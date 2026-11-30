@@ -19,9 +19,9 @@ using namespace DiscordRPCManager;
 
 class $modify(PlayLayer)
 {
-	bool res = PlayLayer::init(level, unk1);
+	bool init(GJGameLevel* level, bool dontCreateObjects)
 	{
-		bool res = PlayLayer::init(level, unk1, unk2);
+		bool res = PlayLayer::init(level, dontCreateObjects);
 		updateRPC(DiscordRPCManager::State::PLAYING_LEVEL, level);
 
 		return res;
@@ -78,7 +78,7 @@ void DiscordRPCManager::init()
 	rpcStartTime = std::chrono::duration_cast<std::chrono::seconds>(
 		std::chrono::system_clock::now().time_since_epoch()
 	).count();
-	playerName = GJAccountManager::sharedState()->m_username; //MBO(std::string, Common::gjAccountManager, 0x10C);
+	playerName = GJAccountManager::sharedState()->m_username;
 
 	updateRPC(State::DEFAULT);
 	hasInit = true;
@@ -116,10 +116,12 @@ void DiscordRPCManager::updateRPC(State state, GJGameLevel* level)
 		return;
 	}
 
-	playerName = GJAccountManager::sharedState()->m_username;//MBO(std::string, Common::gjAccountManager, 0x10C);
+	playerName = GJAccountManager::sharedState()->m_username;
 
 	if (!level)
 		state = State::DEFAULT;
+
+	static std::string details;
 
 	switch (state)
 	{
@@ -130,16 +132,18 @@ void DiscordRPCManager::updateRPC(State state, GJGameLevel* level)
 		).count();
 
 		if (level->m_creatorName.empty()) // usually only happens on main levels
-			presence.details = std::format("{}", level->m_levelName.c_str()).c_str();
+			details = std::format("{}", level->m_levelName.c_str());
 		else
-			presence.details = std::format("{} by {}", level->m_levelName.c_str(), level->m_creatorName.c_str()).c_str();
+			details = std::format("{} by {}", level->m_levelName.c_str(), level->m_creatorName.c_str());
+		presence.details = details.c_str();
 
 		presence.smallImageKey = getLevelDifficultyAssetName(level);
 
 		break;
 	case State::EDITING_LEVEL:
 		presence.state = "Editing a level";
-		presence.details = level->m_levelName.c_str();
+		details = level->m_levelName.c_str();
+		presence.details = details.c_str();
 
 		presence.smallImageKey = "editor";
 
@@ -187,6 +191,7 @@ const char* DiscordRPCManager::getLevelDifficultyAssetName(GJGameLevel* level)
 	case GJDifficulty::Harder: return "harder";
 	case GJDifficulty::Insane: return "insane";
 	case GJDifficulty::Demon: return "hard_demon";
+	default: break;
 	}
 
 	return "na";
