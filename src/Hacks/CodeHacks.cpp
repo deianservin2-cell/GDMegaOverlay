@@ -87,6 +87,13 @@ class $modify(CodeHacksPlayerObject, PlayerObject)
 
 		if (m_waveTrail && hackOn("Solid Wave Trail"))
 			m_waveTrail->setBlendFunc(solid);
+
+		// Ignora los triggers de ocultar al jugador
+		if (m_isHidden && !m_isDead && hackOn("No Hide Trigger"))
+		{
+			m_isHidden = false;
+			this->setVisible(true);
+		}
 	}
 
 	void playCompleteEffect(bool noEffects, bool instant)

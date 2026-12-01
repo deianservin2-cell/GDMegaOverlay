@@ -34,6 +34,7 @@ static const std::set<std::string> kImplemented = {
 	"No Ending Animation",
 	"Pause During Complete",
 	"Copy Hack",
+	"No Hide Trigger",
 };
 
 void JsonPatches::init()
