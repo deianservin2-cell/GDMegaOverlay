@@ -43,6 +43,11 @@ static const std::set<std::string> kImplemented = {
 	"Custom Object Bypass",
 	"Fast Chest Open",
 	"Level Edit",
+	"No Respawn Blink",
+	"No Portal Lightning",
+	"No Object Pulse",
+	"No Particles",
+	"Smooth Editor Trail",
 };
 
 void JsonPatches::init()
