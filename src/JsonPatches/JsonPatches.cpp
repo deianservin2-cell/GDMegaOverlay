@@ -35,6 +35,14 @@ static const std::set<std::string> kImplemented = {
 	"Pause During Complete",
 	"Copy Hack",
 	"No Hide Trigger",
+	"Practice Music Sync",
+	"Force Platformer",
+	"Main Levels",
+	"No (C) Mark",
+	"Slider Limit",
+	"Custom Object Bypass",
+	"Fast Chest Open",
+	"Level Edit",
 };
 
 void JsonPatches::init()

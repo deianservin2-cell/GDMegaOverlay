@@ -14,7 +14,6 @@
 #include <Geode/modify/GameLevelManager.hpp>
 #include <Geode/modify/GameStatsManager.hpp>
 #include <Geode/modify/GameToolbox.hpp>
-#include <Geode/modify/LevelInfoLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -277,17 +276,5 @@ class $modify(CodeHacksToolbox, GameToolbox)
 			return std::to_string(value);
 
 		return GameToolbox::intToShortString(value, unk);
-	}
-};
-
-// Copy Hack: marca el nivel como copiable gratis (password 1) antes de mostrar la pantalla de info.
-class $modify(CodeHacksLevelInfo, LevelInfoLayer)
-{
-	bool init(GJGameLevel* level, bool challenge)
-	{
-		if (level && hackOn("Copy Hack"))
-			level->m_password = 1;
-
-		return LevelInfoLayer::init(level, challenge);
 	}
 };
