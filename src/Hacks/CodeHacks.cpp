@@ -11,6 +11,10 @@
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/GameManager.hpp>
 #include <Geode/modify/CCTextInputNode.hpp>
+#include <Geode/modify/GameLevelManager.hpp>
+#include <Geode/modify/GameStatsManager.hpp>
+#include <Geode/modify/GameToolbox.hpp>
+#include <Geode/modify/LevelInfoLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -69,6 +73,31 @@ class $modify(CodeHacksPlayerObject, PlayerObject)
 
 		if (m_robotFire && hackOn("No Robot Fire"))
 			m_robotFire->setVisible(false);
+
+		// Sin blending aditivo en las estelas
+		ccBlendFunc solid{ GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA };
+
+		if (hackOn("Solid Player Trail"))
+		{
+			if (m_regularTrail)
+				m_regularTrail->setBlendFunc(solid);
+			if (m_shipStreak)
+				m_shipStreak->setBlendFunc(solid);
+		}
+
+		if (m_waveTrail && hackOn("Solid Wave Trail"))
+			m_waveTrail->setBlendFunc(solid);
+	}
+
+	void playCompleteEffect(bool noEffects, bool instant)
+	{
+		if (hackOn("No Ending Animation"))
+		{
+			noEffects = true;
+			instant = true;
+		}
+
+		PlayerObject::playCompleteEffect(noEffects, instant);
 	}
 };
 
@@ -165,5 +194,93 @@ class $modify(CodeHacksTextInput, CCTextInputNode)
 		m_maxLabelLength = savedLength;
 
 		return res;
+	}
+};
+
+// Permite pausar mientras corre la animacion de fin de nivel.
+class $modify(CodeHacksPauseLayer, PlayLayer)
+{
+	void pauseGame(bool unfocused)
+	{
+		if (!hackOn("Pause During Complete") || !m_levelEndAnimationStarted)
+		{
+			PlayLayer::pauseGame(unfocused);
+			return;
+		}
+
+		m_levelEndAnimationStarted = false;
+		PlayLayer::pauseGame(unfocused);
+		m_levelEndAnimationStarted = true;
+	}
+};
+
+// Quita las esperas de comentarios / backup / sync / post.
+class $modify(CodeHacksLevelManager, GameLevelManager)
+{
+	bool isTimeValid(char const* key, float length)
+	{
+		if (hackOn("Timeout Bypass"))
+			return true;
+
+		return GameLevelManager::isTimeValid(key, length);
+	}
+
+	int getTimeLeft(char const* key, float length)
+	{
+		if (hackOn("Timeout Bypass"))
+			return 0;
+
+		return GameLevelManager::getTimeLeft(key, length);
+	}
+};
+
+// Las monedas aparecen como no recogidas (solo dentro de un nivel, para no tocar tu progreso en los menus).
+class $modify(CodeHacksStatsManager, GameStatsManager)
+{
+	bool hasSecretCoin(char const* key)
+	{
+		if (PlayLayer::get() && hackOn("Always Show Coins"))
+			return false;
+
+		return GameStatsManager::hasSecretCoin(key);
+	}
+
+	bool hasUserCoin(char const* key)
+	{
+		if (PlayLayer::get() && hackOn("Always Show Coins"))
+			return false;
+
+		return GameStatsManager::hasUserCoin(key);
+	}
+
+	bool hasPendingUserCoin(char const* key)
+	{
+		if (PlayLayer::get() && hackOn("Always Show Coins"))
+			return false;
+
+		return GameStatsManager::hasPendingUserCoin(key);
+	}
+};
+
+class $modify(CodeHacksToolbox, GameToolbox)
+{
+	static std::string intToShortString(int value, bool unk)
+	{
+		if (hackOn("No Short Numbers"))
+			return std::to_string(value);
+
+		return GameToolbox::intToShortString(value, unk);
+	}
+};
+
+// Copy Hack: marca el nivel como copiable gratis (password 1) antes de mostrar la pantalla de info.
+class $modify(CodeHacksLevelInfo, LevelInfoLayer)
+{
+	bool init(GJGameLevel* level, bool challenge)
+	{
+		if (level && hackOn("Copy Hack"))
+			level->m_password = 1;
+
+		return LevelInfoLayer::init(level, challenge);
 	}
 };

@@ -26,6 +26,14 @@ static const std::set<std::string> kImplemented = {
 	"Icon Bypass",
 	"Character Filter",
 	"Text Length",
+	"Timeout Bypass",
+	"Always Show Coins",
+	"No Short Numbers",
+	"Solid Player Trail",
+	"Solid Wave Trail",
+	"No Ending Animation",
+	"Pause During Complete",
+	"Copy Hack",
 };
 
 void JsonPatches::init()
