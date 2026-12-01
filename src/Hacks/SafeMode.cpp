@@ -1,6 +1,9 @@
 #include "SafeMode.h"
 
 #include <Geode/modify/EndLevelLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/GJGameLevel.hpp>
+#include <Geode/modify/GameStatsManager.hpp>
 
 #include <Geode/Utils.hpp>
 #include <Geode/platform/windows.hpp>
@@ -88,10 +91,123 @@ void SafeMode::updateState()
 	}
 }
 
+static bool safeModeOn()
+{
+	return Settings::get<bool>("level/safe_mode/enabled", false);
+}
+
+// Safe Mode con hooks (sin parches de bytes): en vez de parchear PlayLayer, se bloquean
+// las funciones que guardan progreso y se restauran los contadores del nivel al salir.
+namespace
+{
+	struct LevelSnapshot
+	{
+		GJGameLevel* level = nullptr;
+		int attempts = 0;
+		int jumps = 0;
+		int clicks = 0;
+		int attemptTime = 0;
+	};
+
+	LevelSnapshot s_snapshot;
+}
+
+class $modify(SafeModePlayLayer, PlayLayer)
+{
+	bool init(GJGameLevel* level, bool dontCreateObjects)
+	{
+		if (level)
+		{
+			s_snapshot.level = level;
+			s_snapshot.attempts = level->m_attempts.value();
+			s_snapshot.jumps = level->m_jumps.value();
+			s_snapshot.clicks = level->m_clicks.value();
+			s_snapshot.attemptTime = level->m_attemptTime.value();
+		}
+
+		return PlayLayer::init(level, dontCreateObjects);
+	}
+
+	void onQuit()
+	{
+		// Se restauran intentos / saltos / clicks / tiempo de la sesion antes de que el juego guarde el nivel.
+		if (safeModeOn() && m_level && m_level == s_snapshot.level)
+		{
+			m_level->m_attempts = s_snapshot.attempts;
+			m_level->m_jumps = s_snapshot.jumps;
+			m_level->m_clicks = s_snapshot.clicks;
+			m_level->m_attemptTime = s_snapshot.attemptTime;
+		}
+
+		PlayLayer::onQuit();
+	}
+};
+
+// Porcentajes (normal y practica) y completado del nivel
+class $modify(SafeModeGameLevel, GJGameLevel)
+{
+	void savePercentage(int percent, bool isPracticeMode, int clicks, int attempts, bool isChkValid)
+	{
+		if (safeModeOn() && PlayLayer::get())
+			return;
+
+		GJGameLevel::savePercentage(percent, isPracticeMode, clicks, attempts, isChkValid);
+	}
+};
+
+// Estrellas, demonios, orbes/diamantes y monedas
+class $modify(SafeModeStats, GameStatsManager)
+{
+	void completedLevel(GJGameLevel* level)
+	{
+		if (safeModeOn() && PlayLayer::get())
+			return;
+
+		GameStatsManager::completedLevel(level);
+	}
+
+	void completedDemonLevel(GJGameLevel* level)
+	{
+		if (safeModeOn() && PlayLayer::get())
+			return;
+
+		GameStatsManager::completedDemonLevel(level);
+	}
+
+	void completedStarLevel(GJGameLevel* level)
+	{
+		if (safeModeOn() && PlayLayer::get())
+			return;
+
+		GameStatsManager::completedStarLevel(level);
+	}
+
+	int awardCurrencyForLevel(GJGameLevel* level)
+	{
+		if (safeModeOn() && PlayLayer::get())
+			return 0;
+
+		return GameStatsManager::awardCurrencyForLevel(level);
+	}
+
+	void storeUserCoin(char const* key)
+	{
+		if (safeModeOn() && PlayLayer::get())
+			return;
+
+		GameStatsManager::storeUserCoin(key);
+	}
+
+	void storeSecretCoin(char const* key)
+	{
+		if (safeModeOn() && PlayLayer::get())
+			return;
+
+		GameStatsManager::storeSecretCoin(key);
+	}
+};
+
 $execute
 {
-	// Los offsets de opcodes[] son de GD 2.204 (32 bits). GD 2.2091 es de 64 bits,
-	// asi que esas direcciones no sirven: parchearlas corrompe el juego.
-	// Se dejan desactivados hasta tener las direcciones de 2.2091 x64.
-	log::warn("SafeMode: parches desactivados (offsets de 2.204 no validos en 2.2091 x64)");
+	log::info("SafeMode: activo mediante hooks (savePercentage, completedLevel, awardCurrencyForLevel, monedas)");
 }
