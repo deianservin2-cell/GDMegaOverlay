@@ -67,14 +67,21 @@ namespace
 		if (dt <= 0.f)
 			dt = 1.f / Common::getTPS();
 
-		sim->setVisible(false);
 		sim->spawnFromPlayer(base, false);
+		sim->setVisible(false); // spawnFromPlayer lo vuelve visible, hay que ocultarlo despues
 		sim->m_gravityMod = base->m_gravityMod;
 
 		if (base->m_isOnGround)
 			sim->m_isOnGround = true;
 
 		ShowTrajectory::simulationDead = false;
+
+		// Siempre se oculta al salir, muera o no en la simulacion.
+		struct HideOnExit
+		{
+			PlayerObject* p;
+			~HideOnExit() { p->setVisible(false); }
+		} hideOnExit{sim};
 
 		int total = delaySteps + SIM_HORIZON_STEPS;
 		for (int i = 0; i < total; i++)
@@ -90,6 +97,7 @@ namespace
 			sim->update(dt);
 			sim->updateSpecial(dt);
 			sim->updateRotation(dt);
+			sim->setVisible(false);
 		}
 
 		return !ShowTrajectory::simulationDead;
