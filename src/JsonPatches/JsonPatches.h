@@ -36,6 +36,8 @@ namespace JsonPatches
 	inline patch_group_type variables;
 
 	void init();
+	// Parches por firma definidos en res/hacks/patterns.json (se llama desde init)
+	void loadPatternPatches();
 	void togglePatch(patch_group_type&, const std::string&);
 	void togglePatch(patch_group_type&, const std::string&, bool);
 	void drawFromPatches(patch_group_type&);

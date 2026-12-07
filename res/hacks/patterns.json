@@ -1,0 +1,376 @@
+{
+ "_ayuda": "Parches por firma para GD 2.2091 x64. Cada entrada: name = nombre EXACTO del hack en los otros json, pattern = bytes en hex separados por espacio ('?' = cualquier byte, '^' marca donde empieza el parche), patch = bytes que se escriben, occurrence (opcional) = numero de coincidencia si el patron aparece varias veces. Ver GUIA_PATRONES_2.2091.md",
+ "_build": "Generado para GeometryDash.exe 2.2091 x64 (Windows). Cada patron se comprobo unico en el ejecutable.",
+ "patterns": [
+  {
+   "name": "Z Order Bypass",
+   "pattern": "^7D 3B BF 9C FF FF FF",
+   "patch": "EB 3B"
+  },
+  {
+   "name": "Z Order Bypass",
+   "pattern": "^7E C2 BF 64 00 00 00",
+   "patch": "EB C2"
+  },
+  {
+   "name": "Objects Scale Bypass",
+   "pattern": "^0F 87 ? ? ? ? 0F 2F CE 0F 87 ? ? ? ? F3 0F 59 8B 28 05 00 00",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Objects Scale Bypass",
+   "pattern": "^0F 87 ? ? ? ? F3 0F 59 8B 28 05 00 00",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Objects Scale Bypass",
+   "pattern": "^0F 87 ? ? ? ? 0F 2F CE 0F 87 ? ? ? ? F3 0F 59 8B 2C 05 00 00",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Objects Scale Bypass",
+   "pattern": "^0F 87 ? ? ? ? F3 0F 59 8B 2C 05 00 00",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Default Song Bypass",
+   "pattern": "^74 25 FF C0",
+   "patch": "90 90"
+  },
+  {
+   "name": "Default Song Bypass",
+   "pattern": "FF C0 C6 81 5D 01 00 00 01 BA 15 00 00 00 3B C2 ^0F 4F C2",
+   "patch": "90 90 90"
+  },
+  {
+   "name": "Default Song Bypass",
+   "pattern": "FF C8 C6 81 5D 01 00 00 01 BA 15 00 00 00 3B C2 ^0F 4F C2",
+   "patch": "90 90 90"
+  },
+  {
+   "name": "Anticheat Bypass",
+   "pattern": "^74 07 C6 81 58 39 00 00 01",
+   "patch": "EB 07"
+  },
+  {
+   "name": "Anticheat Bypass",
+   "pattern": "^C6 81 58 39 00 00 01 E9 ? ? ? ?",
+   "patch": "90 90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^0F 84 ? ? ? ? 49 8B 9E 48 02 00 00 F3 0F 10 54 24 5C",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "48 C7 80 E4 03 00 00 00 00 00 00 FF 15 ? ? ? ? 80 B8 D1 00 00 00 00 ^74 0B",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^0F 84 ? ? ? ? 48 8B D6 49 8B CF",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "48 8D 4D C0 E8 ? ? ? ? FF 15 ? ? ? ? 80 B8 D1 00 00 00 00 ^0F 84 ? ? ? ?",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0B 48 8B D6 49 8B CE E8 ? ? ? ? E8 ? ? ? ?",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 14 40 84 ED",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0B 49 8B D5 48 8B CE",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0D 48 8B 54 24 70",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0B 49 8B D6 48 8B CE E8 ? ? ? ? B0 01 48 8B 4D FF",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0B 48 8B D6 49 8B CE E8 ? ? ? ? 48 8B 0D ? ? ? ?",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0B 48 8B D7 49 8B CC",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^0F 84 ? ? ? ? 48 8B 55 90 49 8B CE",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0D 48 8B 54 24 58",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0B 49 8B D6 48 8B CE E8 ? ? ? ? 41 8B DF",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^0F 84 ? ? ? ? 48 8D 0D ? ? ? ? FF 15 ? ? ? ? 49 8B 4D 00",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^0F 84 ? ? ? ? 48 8D 0D ? ? ? ? FF 15 ? ? ? ? 48 8B D8 49 8B 4D 00",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "41 C6 86 68 02 00 00 00 FF 15 ? ? ? ? 80 B8 D1 00 00 00 00 ^0F 84 ? ? ? ?",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "FF 90 B8 00 00 00 FF 15 ? ? ? ? 80 B8 D1 00 00 00 00 ^0F 84 ? ? ? ?",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "80 B8 D1 00 00 00 00 ^74 0B 48 8B D6 49 8B CF",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "80 B8 D1 00 00 00 00 ^74 0B 48 8B D7 48 8B CE",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0B 48 8B D7 49 8B CE E8 ? ? ? ? 48 8D 0D ? ? ? ?",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0B 48 8B D6 49 8B CE E8 ? ? ? ? B0 01",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^74 0B 48 8B D7 49 8B CE E8 ? ? ? ? FF 15 ? ? ? ?",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "FF D3 FF 15 ? ? ? ? 80 B8 D1 00 00 00 00 ^74 0B",
+   "patch": "90 90"
+  },
+  {
+   "name": "Show Controller Buttons",
+   "pattern": "^0F 84 ? ? ? ? 48 8D 0D ? ? ? ? FF 15 ? ? ? ? 48 8B F8 48 8B D0",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "48 8D 4C 24 40 FF 15 ? ? ? ? 48 8B D0 48 8B CF FF 93 B8 00 00 00 ^66 C7 44 24 30 00 66",
+   "patch": "66 C7 44 24 30 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 44 24 32 FF 48 8D 8F 40 01 00 00 48 8B 01 48 8D 54 24 30 FF 10 FF 15 ? ? ? ?",
+   "patch": "C6 44 24 32 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "48 8D 4C 24 40 FF 15 ? ? ? ? 48 8B D0 48 8B CF FF 93 B8 00 00 00 ^66 C7 44 24 40 00 66",
+   "patch": "66 C7 44 24 40 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "48 8D 4C 24 40 FF 15 ? ? ? ? 48 8B D0 48 8B CF FF 93 B8 00 00 00 66 C7 44 24 40 00 66 0F B7 44 24 40 66 89 44 24 40 ^C6 44 24 42 FF",
+   "patch": "C6 44 24 42 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^66 C7 45 C0 00 66",
+   "patch": "66 C7 45 C0 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 45 4A FF 49 8B CE",
+   "patch": "C6 45 4A 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "C6 86 B8 01 00 00 00 ^66 C7 45 C7 00 66",
+   "patch": "66 C7 45 C7 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 45 D9 FF 48 8D 4D FF",
+   "patch": "C6 45 D9 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "FF 93 B8 00 00 00 ^66 C7 45 C7 00 66",
+   "patch": "66 C7 45 C7 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 45 C9 FF",
+   "patch": "C6 45 C9 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^66 C7 44 24 30 00 66 C6 44 24 32 FF",
+   "patch": "66 C7 44 24 30 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 44 24 32 FF 48 85 C9",
+   "patch": "C6 44 24 32 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^66 C7 40 48 00 66 C6 40 4A FF 48 8B 9E 40 01 00 00 C7 40 5C E9 03 00 00",
+   "patch": "66 C7 40 48 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 40 4A FF 48 8B 9E 40 01 00 00 C7 40 5C E9 03 00 00",
+   "patch": "C6 40 4A 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^66 C7 40 48 00 66 C6 40 4A FF 48 8B 9E 40 01 00 00 C7 40 5C F1 03 00 00",
+   "patch": "66 C7 40 48 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 40 4A FF 48 8B 9E 40 01 00 00 C7 40 5C F1 03 00 00",
+   "patch": "C6 40 4A 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^66 C7 44 24 60 00 66",
+   "patch": "66 C7 44 24 60 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 44 24 62 FF 48 81 C7 40 01 00 00",
+   "patch": "C6 44 24 62 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "48 8D 4C 24 58 FF 15 ? ? ? ? 48 8B D0 48 8B CF FF 93 B8 00 00 00 ^66 C7 44 24 40 00 66",
+   "patch": "66 C7 44 24 40 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "48 8D 4C 24 58 FF 15 ? ? ? ? 48 8B D0 48 8B CF FF 93 B8 00 00 00 66 C7 44 24 40 00 66 0F B7 44 24 40 66 89 44 24 40 ^C6 44 24 42 FF",
+   "patch": "C6 44 24 42 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "48 8D 4C 24 38 FF 15 ? ? ? ? 48 8B D0 48 8B CF FF 93 B8 00 00 00 ^66 C7 44 24 30 00 66",
+   "patch": "66 C7 44 24 30 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 44 24 32 FF 48 8D 8F 40 01 00 00 48 8B 01 48 8D 54 24 30 FF 10 48 8D 0D ? ? ? ?",
+   "patch": "C6 44 24 32 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^66 C7 45 BF 00 66",
+   "patch": "66 C7 45 BF 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 45 C5 FF",
+   "patch": "C6 45 C5 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^66 C7 45 D7 00 66",
+   "patch": "66 C7 45 D7 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 45 DD FF",
+   "patch": "C6 45 DD 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "41 FF E1 ^66 C7 44 24 40 00 66",
+   "patch": "66 C7 44 24 40 00 00"
+  },
+  {
+   "name": "Black Background",
+   "pattern": "^C6 43 02 FF",
+   "patch": "C6 43 02 00"
+  },
+  {
+   "name": "Gatekeeper Vault",
+   "pattern": "^0F 85 ? ? ? ? 0F B7 0D ? ? ? ?",
+   "patch": "90 E9 B0 02 00 00"
+  },
+  {
+   "name": "Basement Bypass",
+   "pattern": "41 B8 01 00 00 00 E8 ? ? ? ? F3 44 0F 10 05 ? ? ? ? 84 C0 ^0F 85 ? ? ? ?",
+   "patch": "90 E9 F0 02 00 00"
+  },
+  {
+   "name": "Basement Bypass",
+   "pattern": "41 B8 02 00 00 00 E8 ? ? ? ? F3 44 0F 10 05 ? ? ? ? 84 C0 ^0F 85 ? ? ? ?",
+   "patch": "90 E9 B9 02 00 00"
+  },
+  {
+   "name": "Basement Bypass",
+   "pattern": "41 B8 03 00 00 00 E8 ? ? ? ? F3 44 0F 10 05 ? ? ? ? 84 C0 ^0F 85 ? ? ? ?",
+   "patch": "90 E9 1E 05 00 00"
+  },
+  {
+   "name": "Keymaster Basement",
+   "pattern": "84 C0 ^48 0F 45 CA FF 15 ? ? ? ? 4C 8D 0D ? ? ? ?",
+   "patch": "48 8B CA 90"
+  },
+  {
+   "name": "Keymaster Basement",
+   "pattern": "^0F 85 ? ? ? ? 48 8B 0D ? ? ? ? 48 85 C9 75 31 B9 90 06 00 00 E8 ? ? ? ? 48 89 45 CF",
+   "patch": "90 E9 97 00 00 00"
+  },
+  {
+   "name": "Keymaster Basement",
+   "pattern": "84 C0 ^0F 84 ? ? ? ? FF 15 ? ? ? ? 48 8B F8",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Triggers",
+   "pattern": "^75 1E 83 BE E8 04 00 00 01",
+   "patch": "EB 1E"
+  },
+  {
+   "name": "Show Triggers",
+   "pattern": "^88 86 EF 03 00 00 EB 35",
+   "patch": "90 90 90 90 90 90"
+  },
+  {
+   "name": "Show Triggers",
+   "pattern": "^88 86 EF 03 00 00 C7 86 FC 02 00 00 00 00 F0 41",
+   "patch": "90 90 90 90 90 90"
+  }
+ ]
+}

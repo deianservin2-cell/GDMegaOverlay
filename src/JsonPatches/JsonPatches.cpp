@@ -48,6 +48,19 @@ static const std::set<std::string> kImplemented = {
 	"No Object Pulse",
 	"No Particles",
 	"Smooth Editor Trail",
+	"Enable Low Volume",
+	"Backup Stars Limit",
+	"Transparent Search Menu",
+	"All Modes Platformer",
+	"Fast Show Complete",
+	"Guard Vault",
+	"Treasure Room",
+	"Keymaster Vault",
+	"Challenge Bypass",
+	"Demon Gauntlet",
+	"Load Failed",
+	"Checkpoint Limit Bypass",
+	"Place Over",
 };
 
 void JsonPatches::init()
@@ -92,6 +105,9 @@ void JsonPatches::init()
 	load(JsonPatches::global, "global.json");
 	load(JsonPatches::level, "level.json");
 	load(JsonPatches::player, "player.json");
+
+	// Hacks de bytes con patrones de 2.2091 (res/hacks/patterns.json); vacio por defecto
+	loadPatternPatches();
 }
 
 void JsonPatches::togglePatch(JsonPatches::patch_group_type& patchGroup, const std::string& name)

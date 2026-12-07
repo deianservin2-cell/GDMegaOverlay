@@ -47,16 +47,6 @@
             ]
         },
         {
-            "description": "Makes all of the player's effects have the primary color ",
-            "name": "Switch Effect Color",
-            "opcodes": [
-                {
-                    "address": "0x2D66CE",
-                    "on": "90 90"
-                }
-            ]
-        },
-        {
             "description": "Disables spider dash trail when teleporting",
             "name": "No Spider Dash",
             "opcodes": [

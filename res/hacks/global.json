@@ -178,7 +178,7 @@
                 },
                 {
                     "address": "0x2FBAEF",
-                    "on": "90 90" 
+                    "on": "90 90"
                 },
                 {
                     "address": "0x305DB0",
@@ -321,17 +321,6 @@
                 {
                     "address": "0x454FE",
                     "on": "90 90"
-                }
-            ]
-        },
-        {
-            "name": "Free Window Resize",
-            "description": "Allows you to resize the window freely.",
-            "opcodes": [
-                {
-                    "address": "0x118A2B",
-                    "lib": "libcocos2d.dll",
-                    "on": "90 90 90 90 90"
                 }
             ]
         }
