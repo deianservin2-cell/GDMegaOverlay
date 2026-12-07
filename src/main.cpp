@@ -380,13 +380,13 @@ void initGUI()
 		}
 
 		GUI::checkbox("Time Rewind", "level/time_rewind/enabled");
-		GUI::tooltip("Hold the key (default R) to rewind time without restarting the level or using checkpoints.\nNot available while recording or playing a macro, or while dead.");
+		GUI::tooltip("Hold the key (default H) to rewind time without restarting the level or using checkpoints.\nNot available while recording or playing a macro, or while dead.");
 
 		GUI::arrowButton("Time Rewind Settings");
 		GUI::modalPopup(
 			"Time Rewind Settings",
 			[] {
-				int key = Settings::get<int>("level/time_rewind/key", ImGuiKey_R);
+				int key = Settings::get<int>("level/time_rewind/key", ImGuiKey_H);
 				if (GUI::hotkey("Rewind Key", &key))
 					Mod::get()->setSavedValue<int>("level/time_rewind/key", key);
 

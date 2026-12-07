@@ -17,12 +17,25 @@ using namespace geode::prelude;
 
 namespace
 {
+	enum GhostMode : uint8_t
+	{
+		MODE_CUBE = 0,
+		MODE_SHIP,
+		MODE_BALL,
+		MODE_UFO,
+		MODE_WAVE,
+		MODE_ROBOT,
+		MODE_SPIDER,
+		MODE_SWING
+	};
+
 	struct GhostFrame
 	{
 		float x, y, rot, sx, sy;
+		uint8_t mode;
 	};
 
-	constexpr uint32_t MAGIC = 0x47485354; // "GHST"
+	constexpr uint32_t MAGIC = 0x47485332; // "GHS2" (los fantasmas viejos sin modo se ignoran)
 	constexpr float START_X_LIMIT = 200.f;  // si el primer frame esta mas lejos, el intento empezo en un startpos
 
 	std::vector<GhostFrame> best;      // mejor intento guardado
@@ -33,7 +46,20 @@ namespace
 	size_t step = 0;
 
 	PlayerObject* ghost = nullptr;
+	uint8_t ghostMode = MODE_CUBE;
 	std::string levelKey;
+
+	uint8_t getMode(PlayerObject* p)
+	{
+		if (p->m_isShip) return MODE_SHIP;
+		if (p->m_isBall) return MODE_BALL;
+		if (p->m_isBird) return MODE_UFO;
+		if (p->m_isDart) return MODE_WAVE;
+		if (p->m_isRobot) return MODE_ROBOT;
+		if (p->m_isSpider) return MODE_SPIDER;
+		if (p->m_isSwing) return MODE_SWING;
+		return MODE_CUBE;
+	}
 
 	bool enabled()
 	{
@@ -125,6 +151,35 @@ namespace
 				setGhostOpacity(child, opacity, color);
 	}
 
+	void toggleMode(PlayerObject* p, uint8_t mode, bool on)
+	{
+		switch (mode)
+		{
+			case MODE_SHIP:   p->toggleFlyMode(on, true); break;
+			case MODE_BALL:   p->toggleRollMode(on, true); break;
+			case MODE_UFO:    p->toggleBirdMode(on, true); break;
+			case MODE_WAVE:   p->toggleDartMode(on, true); break;
+			case MODE_ROBOT:  p->toggleRobotMode(on, true); break;
+			case MODE_SPIDER: p->toggleSpiderMode(on, true); break;
+			case MODE_SWING:  p->toggleSwingMode(on, true); break;
+			default: break;
+		}
+	}
+
+	// Transforma el fantasma al modo de juego indicado (sin efectos).
+	void setGhostMode(uint8_t mode)
+	{
+		if (!ghost || mode == ghostMode)
+			return;
+
+		toggleMode(ghost, ghostMode, false);
+		toggleMode(ghost, mode, true);
+		ghostMode = mode;
+
+		// Al cambiar de modo se muestran otros sprites: hay que volver a aplicarles la transparencia.
+		setGhostOpacity(ghost, 110, ccColor3B{120, 220, 255});
+	}
+
 	void finishAttempt(float percent)
 	{
 		bool improved = currentValid && !current.empty() && percent > bestPercent;
@@ -144,7 +199,10 @@ namespace
 		step = 0;
 
 		if (ghost)
+		{
 			ghost->setVisible(false);
+			setGhostMode(MODE_CUBE);
+		}
 	}
 }
 
@@ -187,8 +245,16 @@ class $modify(GhostPlayLayer, PlayLayer)
 		auto pl = PlayLayer::get();
 		if (res && pl && pl->m_objectLayer)
 		{
-			ghost = PlayerObject::create(1, 1, pl, pl, true);
+			auto gm = GameManager::get();
+			ghost = PlayerObject::create(gm->getPlayerFrame(), gm->getPlayerShip(), pl, pl, true);
 			ghost->retain();
+			ghost->updatePlayerRollFrame(gm->getPlayerBall());
+			ghost->updatePlayerBirdFrame(gm->getPlayerBird());
+			ghost->updatePlayerDartFrame(gm->getPlayerDart());
+			ghost->updatePlayerRobotFrame(gm->getPlayerRobot());
+			ghost->updatePlayerSpiderFrame(gm->getPlayerSpider());
+			ghost->updatePlayerSwingFrame(gm->getPlayerSwing());
+			ghostMode = MODE_CUBE;
 			ghost->setVisible(false);
 			pl->m_objectLayer->addChild(ghost);
 			setGhostOpacity(ghost, 110, ccColor3B{120, 220, 255});
@@ -265,7 +331,7 @@ class $modify(GhostGameLayer, GJBaseGameLayer)
 		// Grabar el intento actual
 		if (currentValid)
 		{
-			GhostFrame f{p->getPositionX(), p->getPositionY(), p->getRotation(), p->getScaleX(), p->getScaleY()};
+			GhostFrame f{p->getPositionX(), p->getPositionY(), p->getRotation(), p->getScaleX(), p->getScaleY(), getMode(p)};
 
 			if (step == 0 && f.x > START_X_LIMIT)
 				currentValid = false; // empezo en un startpos
@@ -278,6 +344,7 @@ class $modify(GhostGameLayer, GJBaseGameLayer)
 		{
 			const auto& g = best[step];
 			ghost->setVisible(true);
+			setGhostMode(g.mode);
 			ghost->setPosition({g.x, g.y});
 			ghost->setRotation(g.rot);
 			ghost->setScaleX(g.sx);

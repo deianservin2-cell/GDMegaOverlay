@@ -18,7 +18,16 @@ using namespace geode::prelude;
 
 namespace
 {
-	std::deque<Ref<CheckpointObject>> snapshots;
+	// El checkpoint del juego restaura lo visual, pero no la posicion de fisica del jugador (m_position),
+	// asi que se guarda aparte con el mismo metodo que usa el Macrobot.
+	struct Snapshot
+	{
+		Ref<CheckpointObject> checkpoint;
+		Macrobot::MPlayerCheckpoint p1;
+		Macrobot::MPlayerCheckpoint p2;
+	};
+
+	std::deque<Snapshot> snapshots;
 
 	bool holdingKey = false;
 	bool rewinding = false;
@@ -76,7 +85,7 @@ class $modify(TimeRewindKeys, CCKeyboardDispatcher)
 {
 	bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool arr, double time)
 	{
-		int rewindKey = Settings::get<int>("level/time_rewind/key", ImGuiKey_R);
+		int rewindKey = Settings::get<int>("level/time_rewind/key", ImGuiKey_H);
 
 		// Las repeticiones de tecla (arr) no cambian el estado: se mantiene apretada.
 		if (!arr && ConvertKeyEnum(key) == rewindKey)
@@ -134,7 +143,14 @@ class $modify(TimeRewindLayer, GJBaseGameLayer)
 					snapshots.pop_back();
 
 				// Se restaura solo el ultimo de los que se retrocedieron en este frame.
-				pl->loadFromCheckpoint(snapshots.back());
+				Snapshot& target = snapshots.back();
+				pl->loadFromCheckpoint(target.checkpoint);
+
+				// Posicion/velocidad de fisica de los jugadores (si no, al soltar vuelven al sitio de antes).
+				target.p1.apply(pl->m_player1, true);
+				if (pl->m_gameState.m_isDualMode && pl->m_player2)
+					target.p2.apply(pl->m_player2, true);
+
 				stepCounter = 0;
 			}
 
@@ -171,7 +187,13 @@ class $modify(TimeRewindLayer, GJBaseGameLayer)
 		if (!snap)
 			return;
 
-		snapshots.push_back(snap);
+		Snapshot entry;
+		entry.checkpoint = snap;
+		entry.p1.fromPlayer(pl->m_player1, true);
+		if (pl->m_player2)
+			entry.p2.fromPlayer(pl->m_player2, true);
+
+		snapshots.push_back(std::move(entry));
 
 		size_t limit = (size_t)maxSnapshots();
 		while (snapshots.size() > limit)
