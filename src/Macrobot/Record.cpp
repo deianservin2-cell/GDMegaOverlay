@@ -427,7 +427,7 @@ void Recorder::handle_recording(GJBaseGameLayer *play_layer, float dt)
 	{
 		stop();
 
-		if(Settings::get<bool>("recorder/record_audio", false))
+		if(Settings::get<bool>("recorder/record_audio", false) && Macrobot::macro.inputs.size() > 0 && Macrobot::playerMode == Macrobot::PLAYBACK)
 			start_audio();
 		else
 			Common::showWithPriority(FLAlertLayer::create("Info", "Macro rendered successfully!", "Ok"));
@@ -448,7 +448,7 @@ void Record::drawWindow()
 	}
 	else
 	{
-		bool disabled = !PlayLayer::get() || Macrobot::macro.inputs.size() <= 0 || Macrobot::playerMode != 0;
+		bool disabled = !PlayLayer::get();
 
 		if(disabled)
 			ImGui::BeginDisabled();
@@ -486,7 +486,7 @@ void Record::drawWindow()
 
 		if(disabled)
 		{
-			GUI::tooltip("You need to be playing a macro to record!");
+			GUI::tooltip("You need to be inside a level to record!");
 			ImGui::EndDisabled();
 		}
 	}
@@ -581,7 +581,7 @@ void Record::drawWindow()
 	});
 
 	GUI::marker("[INFO]",
-				"Press start recording to get a smooth recording of the level. "
+				"Press start recording to get a smooth recording of the level (a macro is not required, you can play live). "
 				"To render music, clicks and sfx, press Start Music and wait for the level to finish again, then your "
-				"rendered video will have music, clicks and sfx.");
+				"rendered video will have music, clicks and sfx (audio pass only works when a macro is playing).");
 }

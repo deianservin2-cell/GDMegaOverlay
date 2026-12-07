@@ -20,6 +20,7 @@ using namespace geode::prelude;
 #include "Hacks/StartposSwitcher.h"
 #include "Hacks/SafeMode.h"
 #include "Hacks/PhysicsBypass.h"
+#include "Hacks/SmartClickAssist.h"
 #include "JsonPatches/JsonPatches.h"
 #include "Macrobot/Clickpacks.h"
 #include "Macrobot/Macrobot.h"
@@ -554,6 +555,11 @@ void initGUI()
 	recorder.position = {800, 280};
 	recorder.size.y = 450;
 	GUI::addWindow(recorder);
+
+	GUI::Window smartClickAssist("Smart Click Assist", SmartClickAssist::drawWindow);
+	smartClickAssist.position = {800, 750};
+	smartClickAssist.size.y = 200;
+	GUI::addWindow(smartClickAssist);
 
 	GUI::Window styleEditor("Style Editor", []{
 		GUI::drawStyleEditor();
