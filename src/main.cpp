@@ -21,6 +21,8 @@ using namespace geode::prelude;
 #include "Hacks/SafeMode.h"
 #include "Hacks/PhysicsBypass.h"
 #include "Hacks/SmartClickAssist.h"
+#include "Hacks/GhostReplay.h"
+#include "Hacks/DeathHeatmap.h"
 #include "JsonPatches/JsonPatches.h"
 #include "Macrobot/Clickpacks.h"
 #include "Macrobot/Macrobot.h"
@@ -351,6 +353,30 @@ void initGUI()
 					Mod::get()->setSavedValue<float>("level/hitbox_multiplier/scale_player/y", scalePlayer[1]);
 				}
 			});
+
+		GUI::checkbox("Ghost Replay", "level/ghost_replay");
+		GUI::tooltip("Records your best attempt on each level and draws a semi-transparent ghost running next to you in the next attempts.\nNot recorded in practice mode, from a startpos, or while playing a macro.");
+
+		if (GhostReplay::hasGhost())
+		{
+			GUI::marker("[GHOST]", "Best saved run: " + std::to_string((int)GhostReplay::getBestPercent()) + "%");
+			if (GUI::button("Reset Ghost"))
+				GhostReplay::clearCurrent();
+		}
+
+		GUI::checkbox("Death Heatmap", "level/death_heatmap");
+		GUI::tooltip("Draws red/bright dots where you died the most in this level, so you can see the hardest part at a glance.\nPractice mode deaths are not counted.");
+
+		if (DeathHeatmap::getTotalDeaths() > 0)
+		{
+			std::string info = std::to_string(DeathHeatmap::getTotalDeaths()) + " deaths saved";
+			if (DeathHeatmap::getHardestPercent() >= 0.f)
+				info += ". Hardest spot: ~" + std::to_string((int)DeathHeatmap::getHardestPercent()) + "%";
+			GUI::marker("[HEATMAP]", info);
+
+			if (GUI::button("Reset Heatmap"))
+				DeathHeatmap::clearCurrent();
+		}
 
 		JsonPatches::drawFromPatches(JsonPatches::level);
 	});
