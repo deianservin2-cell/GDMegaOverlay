@@ -23,6 +23,7 @@ using namespace geode::prelude;
 #include "Hacks/SmartClickAssist.h"
 #include "Hacks/GhostReplay.h"
 #include "Hacks/DeathHeatmap.h"
+#include "Hacks/TimeRewind.h"
 #include "JsonPatches/JsonPatches.h"
 #include "Macrobot/Clickpacks.h"
 #include "Macrobot/Macrobot.h"
@@ -377,6 +378,30 @@ void initGUI()
 			if (GUI::button("Reset Heatmap"))
 				DeathHeatmap::clearCurrent();
 		}
+
+		GUI::checkbox("Time Rewind", "level/time_rewind/enabled");
+		GUI::tooltip("Hold the key (default R) to rewind time without restarting the level or using checkpoints.\nNot available while recording or playing a macro, or while dead.");
+
+		GUI::arrowButton("Time Rewind Settings");
+		GUI::modalPopup(
+			"Time Rewind Settings",
+			[] {
+				int key = Settings::get<int>("level/time_rewind/key", ImGuiKey_R);
+				if (GUI::hotkey("Rewind Key", &key))
+					Mod::get()->setSavedValue<int>("level/time_rewind/key", key);
+
+				GUI::inputInt("Max Seconds", "level/time_rewind/seconds", 15, 1, 120);
+				GUI::tooltip("How many seconds back you can rewind.");
+
+				GUI::inputFloat("Rewind Speed", "level/time_rewind/speed", 1.f, 0.1f, 8.f);
+				GUI::tooltip("1 = real time backwards. Lower is slower.");
+
+				GUI::inputInt("Snapshots/Second", "level/time_rewind/snaps_per_second", 30, 5, 120);
+				GUI::tooltip("Higher = smoother rewind but more memory and CPU.");
+
+				GUI::marker("[INFO]", "Saved now: " + std::to_string((int)TimeRewind::getBufferedSeconds()) + " s");
+			},
+			ImGuiWindowFlags_AlwaysAutoResize);
 
 		JsonPatches::drawFromPatches(JsonPatches::level);
 	});
