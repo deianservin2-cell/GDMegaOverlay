@@ -24,6 +24,8 @@ using namespace geode::prelude;
 #include "Hacks/GhostReplay.h"
 #include "Hacks/DeathHeatmap.h"
 #include "Hacks/TimeRewind.h"
+#include "Hacks/AutoReleaseAssist.h"
+#include "Hacks/PanicShield.h"
 #include "JsonPatches/JsonPatches.h"
 #include "Macrobot/Clickpacks.h"
 #include "Macrobot/Macrobot.h"
@@ -403,6 +405,39 @@ void initGUI()
 			},
 			ImGuiWindowFlags_AlwaysAutoResize);
 
+		GUI::checkbox("Safe Zone", "level/safe_zone/enabled");
+		GUI::tooltip("Shows a dot over your icon: green when clicking (or releasing, if you are holding) is 100% safe on this exact frame, red when it would kill you.");
+
+		GUI::arrowButton("Safe Zone Settings");
+		GUI::modalPopup(
+			"Safe Zone Settings",
+			[] {
+				GUI::inputFloat("Dot Size", "level/safe_zone/size", 6.f, 1.f, 30.f);
+				GUI::inputFloat("Dot Height", "level/safe_zone/offset", 40.f, -100.f, 200.f);
+				GUI::tooltip("Distance of the dot above your icon.");
+			},
+			ImGuiWindowFlags_AlwaysAutoResize);
+
+		GUI::checkbox("Panic Shield", "level/panic_shield/enabled");
+		GUI::tooltip("If you did not touch anything and you are about to crash, but jumping right now would save you, it does an emergency jump for you (limited uses per attempt).");
+
+		GUI::arrowButton("Panic Shield Settings");
+		GUI::modalPopup(
+			"Panic Shield Settings",
+			[] {
+				GUI::inputInt("Trigger Frames", "level/panic_shield/trigger_frames", 2, 1, 10);
+				GUI::tooltip("Acts when the crash is this many frames away or less.");
+
+				GUI::inputInt("Max Uses / Attempt", "level/panic_shield/max_uses", 1, 1, 20);
+				GUI::tooltip("How many emergency jumps you get per attempt. Resets when the level restarts.");
+
+				GUI::inputInt("Hold Frames", "level/panic_shield/hold_frames", 1, 1, 10);
+				GUI::tooltip("How many frames the emergency click is held before releasing.");
+
+				GUI::marker("[INFO]", "Uses left this attempt: " + std::to_string(PanicShield::getUsesLeft()));
+			},
+			ImGuiWindowFlags_AlwaysAutoResize);
+
 		JsonPatches::drawFromPatches(JsonPatches::level);
 	});
 	levelWindow.position = {550, 50};
@@ -611,6 +646,11 @@ void initGUI()
 	smartClickAssist.position = {800, 750};
 	smartClickAssist.size.y = 200;
 	GUI::addWindow(smartClickAssist);
+
+	GUI::Window specialWindow("Special", AutoReleaseAssist::drawWindow);
+	specialWindow.position = {1100, 750};
+	specialWindow.size.y = 200;
+	GUI::addWindow(specialWindow);
 
 	GUI::Window styleEditor("Style Editor", []{
 		GUI::drawStyleEditor();

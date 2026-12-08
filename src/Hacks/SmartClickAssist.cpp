@@ -1,5 +1,6 @@
 #include "SmartClickAssist.h"
 #include "ShowTrajectory.h"
+#include "ClickSim.h"
 #include "../Common.h"
 #include "../GUI/GUI.h"
 #include "../Settings.hpp"
@@ -62,6 +63,14 @@ namespace
 		auto pl = PlayLayer::get();
 		if (!sim || !base || !pl)
 			return false;
+
+		// Hay que marcar la simulacion: si no, la muerte del jugador simulado llegaria al juego de verdad.
+		struct SimFlag
+		{
+			bool prev;
+			SimFlag() : prev(ShowTrajectory::isSimulation) { ShowTrajectory::isSimulation = true; }
+			~SimFlag() { ShowTrajectory::isSimulation = prev; }
+		} simFlag;
 
 		float dt = ShowTrajectory::frameDt;
 		if (dt <= 0.f)
@@ -149,6 +158,7 @@ class $modify(SCAGameLayer, GJBaseGameLayer)
 		auto pl = PlayLayer::get();
 
 		bool intercept = !injecting
+			&& !ClickSim::injecting
 			&& enabled()
 			&& button == 1
 			&& pl && (GJBaseGameLayer*)pl == this
