@@ -722,27 +722,17 @@ void initGUI()
 
 	GUI::Window frameCounter("Frame Window Counter", [] {
 		GUI::checkbox("Enabled", "frame_counter/enabled");
-		GUI::tooltip("Counts how many ticks of margin each of your clicks had");
-		GUI::checkbox("Count Releases", "frame_counter/count_releases", true);
-		GUI::checkbox("Reset on Level", "frame_counter/reset_on_level", true);
+		GUI::tooltip("In-game counter: how many ticks of margin each jump had (9-10, 7-8, 5-6, 4, 3, 2, 1)");
+		GUI::checkbox("Show HUD", "frame_counter/show_hud", true);
+		GUI::checkbox("Show Markers", "frame_counter/markers", true);
+		GUI::tooltip("Ring + number where each click happened");
+		GUI::checkbox("Count Releases", "frame_counter/count_releases", false);
+		GUI::checkbox("Reset on Death", "frame_counter/reset_on_death", true);
+		GUI::inputFloat("HUD Scale", "frame_counter/hud_scale", 0.6f, 0.1f, 3.f);
+		GUI::inputInt("Max Window (ticks)", "player/frame_gaps/max_ticks", 12, 1, 30);
+		GUI::tooltip("Clicks with a larger margin than this don't count (free inputs)");
 		if (GUI::button("Reset Counter"))
 			FrameGaps::resetCounter();
-
-		static const ImVec4 colors[] = {
-			{0.6f, 0.6f, 0.6f, 1.f}, {1.f, 0.16f, 0.24f, 1.f}, {1.f, 0.55f, 0.f, 1.f},
-			{1.f, 0.9f, 0.f, 1.f}, {0.47f, 1.f, 0.31f, 1.f}, {0.47f, 1.f, 0.31f, 1.f}};
-		ImGui::Separator();
-		ImGui::TextColored(colors[0], "Impossible: %d", FrameGaps::counts[0]);
-		int over = 0;
-		for (int i = 1; i < 32; i++)
-		{
-			if (i <= 10)
-				ImGui::TextColored(colors[std::min(i, 5)], "%d-Frame: %d", i, FrameGaps::counts[i]);
-			else
-				over += FrameGaps::counts[i];
-		}
-		ImGui::TextColored({0.f, 0.9f, 1.f, 1.f}, "11+ Frame: %d", over);
-		ImGui::Separator();
 		ImGui::Text("Total: %d", FrameGaps::totalInputs);
 	});
 	frameCounter.position = {300, 350};
