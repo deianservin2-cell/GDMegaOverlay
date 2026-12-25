@@ -1,6 +1,7 @@
 #include "MacroWindows.h"
 #include "ShowTrajectory.h"
 #include "GapScan.h"
+#include "SimPool.h"
 #include "../Common.h"
 #include "../Settings.hpp"
 #include "../Macrobot/Macrobot.h"
@@ -109,21 +110,12 @@ namespace
 		void update(float) override;
 	};
 
-	PlayerObject* makePlayer(PlayLayer* pl)
-	{
-		auto p = PlayerObject::create(1, 1, pl, pl, true);
-		p->retain();
-		p->setVisible(false);
-		pl->m_objectLayer->addChild(p);
-		return p;
-	}
-
 	void freePlayers()
 	{
-		auto kill = [](PlayerObject*& p) { if (p) { p->removeFromParent(); p->release(); p = nullptr; } };
-		kill(replay);
-		kill(test);
-		for (auto& s : ring) kill(s.obj);
+		// they are NOT destroyed (see SimPool.h): only hidden and forgotten
+		SimPool::hideAll();
+		replay = nullptr;
+		test = nullptr;
 		ring.clear();
 	}
 
@@ -513,11 +505,11 @@ bool MacroWindows::start()
 	std::sort(interactables.begin(), interactables.end(),
 		[](GameObject* a, GameObject* b) { return a->getPositionX() < b->getPositionX(); });
 
-	replay = makePlayer(pl);
-	test = makePlayer(pl);
+	replay = SimPool::get(pl, 0);
+	test = SimPool::get(pl, 1);
 	ring.assign(N + 2, {});
-	for (auto& s : ring)
-		s.obj = makePlayer(pl);
+	for (size_t k = 0; k < ring.size(); k++)
+		ring[k].obj = SimPool::get(pl, 2 + k);
 
 	copyPlayer(replay, pl->m_player1, false);
 	replayHolding = false;

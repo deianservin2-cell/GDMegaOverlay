@@ -1,5 +1,6 @@
 #include "GapScan.h"
 #include "ShowTrajectory.h"
+#include "SimPool.h"
 #include "../Common.h"
 #include "../Settings.hpp"
 
@@ -106,26 +107,12 @@ namespace
 		return k;
 	}
 
-	PlayerObject* makePlayer(PlayLayer* pl)
-	{
-		auto p = PlayerObject::create(1, 1, pl, pl, true);
-		p->retain();
-		p->setVisible(false);
-		pl->m_objectLayer->addChild(p);
-		return p;
-	}
-
 	void freePools()
 	{
-		for (auto* v : {&poolA, &poolB})
-		{
-			for (auto p : *v)
-			{
-				p->removeFromParent();
-				p->release();
-			}
-			v->clear();
-		}
+		// they are NOT destroyed (see SimPool.h): only hidden and forgotten
+		SimPool::hideAll();
+		poolA.clear();
+		poolB.clear();
 		frontier.clear();
 	}
 
@@ -407,8 +394,8 @@ bool GapScan::start()
 	// Two pools of simulated players (current tick / next tick)
 	for (int i = 0; i < cap * 2; i++)
 	{
-		poolA.push_back(makePlayer(pl));
-		poolB.push_back(makePlayer(pl));
+		poolA.push_back(SimPool::get(pl, (size_t)i * 2));
+		poolB.push_back(SimPool::get(pl, (size_t)i * 2 + 1));
 	}
 
 	poolA[0]->spawnFromPlayer(pl->m_player1, false);

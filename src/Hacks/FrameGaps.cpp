@@ -3,6 +3,7 @@
 #include "GapScan.h"
 #include "SmartClickAssist.h"
 #include "MacroWindows.h"
+#include "SimPool.h"
 #include "../Common.h"
 #include "../Settings.hpp"
 #include "../Macrobot/Macrobot.h"
@@ -606,6 +607,9 @@ class $modify(FrameGapsPlayLayer, PlayLayer)
 	{
 		// labels from the previous level were destroyed along with it
 		resetRun();
+		SimPool::pool.clear(); // the players of the previous level died with it
+		SimPool::owner = nullptr;
+		MacroWindows::clear();
 		for (int i = 0; i < 7; i++)
 		{
 			if (rowName[i]) rowName[i]->removeFromParent();
