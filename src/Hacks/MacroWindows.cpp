@@ -13,6 +13,7 @@
 #include <cmath>
 #include <vector>
 #include <fstream>
+#include <iterator>
 #include <filesystem>
 #include <cstring>
 #include <portable-file-dialogs.h>
@@ -95,6 +96,7 @@ namespace
 	int H = 240;       // ticks to simulate after the input to confirm survival
 	float dt = 0.25f;
 	int endTick = 0;
+	int startTick = 0; // first tick with a saved snapshot
 	Clock::time_point startTime;
 
 	class Runner : public CCNode
@@ -194,14 +196,20 @@ namespace
 		return true;
 	}
 
+	// tick the tests of an input start from (needs a saved snapshot)
+	int fromTick(int idx)
+	{
+		return std::max({startTick, inputs[idx].frame - N, replayTick - (int)ring.size() + 2});
+	}
+
 	void prepareOffsets(int idx)
 	{
 		// can't cross the previous or next input
 		float lo = (float)-N, hi = (float)N;
 		if (idx > 0) lo = std::max(lo, (float)(inputs[idx - 1].frame - inputs[idx].frame) + 1.f / K);
 		if (idx + 1 < (int)inputs.size()) hi = std::min(hi, (float)(inputs[idx + 1].frame - inputs[idx].frame) - 1.f / K);
-		// and not before the oldest snapshot
-		lo = std::max(lo, (float)(std::max(0, replayTick - N) - inputs[idx].frame));
+		// and not before the oldest saved snapshot
+		lo = std::max(lo, (float)(fromTick(idx) - inputs[idx].frame));
 
 		offsets.clear();
 		for (int j = (int)std::ceil(lo * K); j <= (int)std::floor(hi * K); j++)
@@ -273,7 +281,7 @@ namespace
 			{
 				// testing offsets of the current input
 				int idx = (int)current;
-				int from = std::max(0, inputs[idx].frame - N);
+				int from = fromTick(idx);
 				safe[job] = testOffset(pl, snapAt(from), idx, offsets[job]);
 				job++;
 				if (job >= (int)offsets.size())
@@ -293,19 +301,35 @@ namespace
 				return;
 			}
 
+			// save snapshot of this tick (before anything else, so the
+			// inputs of this same tick have a state to start from)
+			auto& s = snapAt(replayTick);
+			if (s.tick != replayTick)
+			{
+				s.state = SimPool::capture(replay, replayHolding);
+				s.tick = replayTick;
+			}
+
 			// the replay reached the next input: analyze it before applying it
 			if (replayTick == inputs[current].frame && current == nextInput)
 			{
 				prepareOffsets((int)current);
-				job = 0;
 				nextInput++;
+				if (offsets.empty())
+				{
+					// no room to move it (inputs stuck together): it isn't counted
+					MacroWindows::InputResult r;
+					r.frame = inputs[current].frame;
+					r.down = inputs[current].down;
+					r.pos = replay->getPosition();
+					r.desync = true;
+					MacroWindows::results.push_back(r);
+					current++;
+				}
+				else
+					job = 0;
 				continue;
 			}
-
-			// save snapshot of this tick and advance the replay with the original macro
-			auto& s = snapAt(replayTick);
-			s.state = SimPool::capture(replay, replayHolding);
-			s.tick = replayTick;
 
 			// keep track of whether it is holding
 			for (auto& in : inputs)
@@ -453,11 +477,6 @@ bool MacroWindows::start()
 		lastError = "You need to be inside the level";
 		return false;
 	}
-	if (pl->m_gameState.m_currentProgress > 2)
-	{
-		lastError = "Restart the level and pause at 0% before analyzing";
-		return false;
-	}
 
 	inputs.clear();
 	if (useFile)
@@ -510,7 +529,8 @@ bool MacroWindows::start()
 	test->spawnFromPlayer(pl->m_player1, false);
 	test->setVisible(false);
 	replayHolding = false;
-	replayTick = (int)pl->m_gameState.m_currentProgress;
+	replayTick = (int)std::lround(pl->m_gameState.m_levelTime * Common::getTPS()); // same count as Macrobot
+	startTick = replayTick;
 	nextInput = 0;
 	current = 0;
 	job = -1;

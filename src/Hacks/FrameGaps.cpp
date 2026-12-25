@@ -13,6 +13,7 @@
 #include <Geode/modify/GJBaseGameLayer.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <deque>
 #include <map>
 #include <vector>
@@ -242,7 +243,7 @@ namespace
 	float simDt()
 	{
 		float dt = ShowTrajectory::frameDt;
-		return dt > 0.f ? dt : 1.f / Common::getTPS();
+		return dt > 0.f ? dt : 60.f / std::max(1.f, Common::getTPS()); // same units as PlayerObject::update
 	}
 
 	int counterHorizon()
@@ -268,7 +269,7 @@ namespace
 			return;
 		bool holding = isP2 ? ShowTrajectory::p2Down : ShowTrajectory::p1Down;
 		int spf = std::max(1, (int)std::lround(Common::getTPS() / SmartClickAssist::getGameFPS()));
-		int T = layer->m_gameState.m_currentProgress;
+		int T = (int)std::lround(layer->m_gameState.m_levelTime * Common::getTPS());
 		auto& tl = holding ? safeRelease[isP2 ? 1 : 0] : safePress[isP2 ? 1 : 0];
 		for (int d = 0; d < spf; d++)
 			tl[T + d] = safeDelay(base, holding, d) ? 1 : 0;
@@ -316,9 +317,7 @@ namespace
 		ccColor4F fillCol = safeCol;
 		fillCol.a = Settings::get<float>("player/frame_gaps/fill_opacity", 0.18f);
 
-		float dt = ShowTrajectory::frameDt;
-		if (dt <= 0.f)
-			dt = 1.f / Common::getTPS();
+		float dt = simDt();
 
 		std::vector<SimPath> paths;
 		paths.reserve(maxTicks + 1);
@@ -327,7 +326,7 @@ namespace
 
 		// Save the safety timeline for the counter (absolute ticks)
 		{
-			int T = layer->m_gameState.m_currentProgress;
+			int T = (int)std::lround(layer->m_gameState.m_levelTime * Common::getTPS());
 			auto& tl = holding ? safeRelease[isP2 ? 1 : 0] : safePress[isP2 ? 1 : 0];
 			for (int d = 0; d <= maxTicks; d++)
 				tl[T + d] = paths[d].safe ? 1 : 0;
@@ -522,7 +521,7 @@ void FrameGaps::update(GJBaseGameLayer* layer)
 		// Macro analyzed: only show the results, zero simulations while playing
 		bool releases = Settings::get<bool>("frame_counter/count_releases", false);
 		int maxTicks = std::clamp(Settings::get<int>("player/frame_gaps/max_ticks", 12), 1, 30);
-		int now = layer->m_gameState.m_currentProgress;
+		int now = (int)std::lround(layer->m_gameState.m_levelTime * Common::getTPS());
 		auto& res = MacroWindows::results;
 		while (macroShown < res.size() && res[macroShown].frame <= now)
 		{
@@ -553,15 +552,22 @@ void FrameGaps::update(GJBaseGameLayer* layer)
 	ShowTrajectory::simulationDead = true;
 }
 
+// button state as the counter sees it (doesn't depend on the order of other hooks)
+static bool counterDown[2] = {false, false};
+
 class $modify(FrameGapsGameLayer, GJBaseGameLayer)
 {
 	void handleButton(bool down, int button, bool player1)
 	{
 		auto pl = PlayLayer::get();
+		int who = (!player1 && this->m_levelSettings && this->m_levelSettings->m_twoPlayerMode) ? 1 : 0;
+		bool wasDown = counterDown[who];
+		if (button == 1)
+			counterDown[who] = down;
 		if (button == 1 && FrameGaps::counterEnabled() && !MacroWindows::hasResult && pl && (GJBaseGameLayer*)pl == this && !ShowTrajectory::isSimulation)
 		{
-			bool isP2 = !player1 && this->m_levelSettings->m_twoPlayerMode;
-			bool holding = isP2 ? ShowTrajectory::p2Down : ShowTrajectory::p1Down;
+			bool isP2 = who == 1;
+			bool holding = wasDown;
 			bool countReleases = Settings::get<bool>("frame_counter/count_releases", false);
 			PlayerObject* base = isP2 ? this->m_player2 : this->m_player1;
 
@@ -569,7 +575,7 @@ class $modify(FrameGapsGameLayer, GJBaseGameLayer)
 			{
 				// Window = valid ticks before + after the click, contiguous
 				auto& tl = down ? safePress[isP2 ? 1 : 0] : safeRelease[isP2 ? 1 : 0];
-				int T = this->m_gameState.m_currentProgress;
+				int T = (int)std::lround(this->m_gameState.m_levelTime * Common::getTPS());
 				auto safeAt = [&](int t) { auto it = tl.find(t); return it != tl.end() && it->second; };
 
 				int maxTicks = std::clamp(Settings::get<int>("player/frame_gaps/max_ticks", 12), 1, 30);
@@ -640,6 +646,7 @@ class $modify(FrameGapsPlayLayer, PlayLayer)
 	void resetLevel()
 	{
 		GapScan::resetPath();
+		counterDown[0] = counterDown[1] = false;
 		if (Settings::get<bool>("frame_counter/reset_on_death", true))
 			resetRun();
 		else

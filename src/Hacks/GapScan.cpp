@@ -75,18 +75,6 @@ namespace
 		void update(float) override;
 	};
 
-	uint8_t modeOf(PlayerObject* p)
-	{
-		if (p->m_isShip) return 1;
-		if (p->m_isBall) return 2;
-		if (p->m_isBird) return 3;
-		if (p->m_isDart) return 4;
-		if (p->m_isRobot) return 5;
-		if (p->m_isSpider) return 6;
-		if (p->m_isSwing) return 7;
-		return 0;
-	}
-
 	uint64_t keyOf(PlayerObject* p, bool holding)
 	{
 		int64_t yb = (int64_t)std::lround(p->getPositionY() / res);
