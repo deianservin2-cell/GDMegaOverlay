@@ -1,6 +1,8 @@
 #include "FrameGaps.h"
 #include "ShowTrajectory.h"
 #include "GapScan.h"
+#include "SmartClickAssist.h"
+#include "MacroWindows.h"
 #include "../Common.h"
 #include "../Settings.hpp"
 #include "../Macrobot/Macrobot.h"
@@ -51,6 +53,42 @@ namespace
 		return 7 - window; // 4->3, 3->4, 2->5, 1->6
 	}
 
+	size_t macroShown = 0; // macro results already counted in this attempt
+
+	void countInput(CCPoint pos, int window, CCNode* parent, int z)
+	{
+		FrameGaps::counts[std::clamp(window, 0, 31)]++;
+		FrameGaps::totalInputs++;
+
+		int row = rowOf(window);
+		if (row >= 0)
+		{
+			rowCounts[row]++;
+			if (rowValue[row])
+			{
+				float sc = Settings::get<float>("frame_counter/hud_scale", 0.6f);
+				rowValue[row]->stopAllActions();
+				rowValue[row]->setScale(sc * 1.35f);
+				rowValue[row]->runAction(CCEaseOut::create(CCScaleTo::create(0.25f, sc), 2.f));
+			}
+		}
+
+		if (!Settings::get<bool>("frame_counter/markers", true) || !parent)
+			return;
+		auto lbl = CCLabelBMFont::create(std::to_string(window).c_str(), "bigFont.fnt");
+		lbl->retain();
+		lbl->setScale(0.45f);
+		lbl->setColor(row >= 0 ? rowColors[row] : ccColor3B{150, 150, 150});
+		lbl->setPosition(pos + CCPoint{-24.f, 0.f});
+		parent->addChild(lbl, z);
+		markers.push_back({pos, window, lbl});
+		while (markers.size() > 60)
+		{
+			if (markers.front().lbl) { markers.front().lbl->removeFromParent(); markers.front().lbl->release(); }
+			markers.pop_front();
+		}
+	}
+
 	void clearMarkers()
 	{
 		for (auto& m : markers)
@@ -64,6 +102,7 @@ namespace
 		for (auto& m : safePress) m.clear();
 		for (auto& m : safeRelease) m.clear();
 		for (auto& c : rowCounts) c = 0;
+		macroShown = 0;
 	}
 
 	void updateHUD(PlayLayer* pl, bool show)
@@ -197,6 +236,42 @@ namespace
 		path.points.push_back(sim->getPosition());
 		path.safe = true;
 		return path;
+	}
+
+	float simDt()
+	{
+		float dt = ShowTrajectory::frameDt;
+		return dt > 0.f ? dt : 1.f / Common::getTPS();
+	}
+
+	int counterHorizon()
+	{
+		return std::clamp(Settings::get<int>("frame_counter/horizon", 60), 10, 400);
+	}
+
+	// Would doing the action after `delay` ticks survive? (light simulation, no drawing)
+	bool safeDelay(PlayerObject* base, bool holding, int delay)
+	{
+		bool prev = ShowTrajectory::isSimulation;
+		ShowTrajectory::isSimulation = true;
+		bool ok = simulate(ShowTrajectory::player1, base, holding, holding, delay, counterHorizon(), simDt()).safe;
+		ShowTrajectory::isSimulation = prev;
+		ShowTrajectory::simulationDead = true;
+		return ok;
+	}
+
+	// Lightweight mode for the counter: each frame only checks the ticks of that frame
+	void recordLight(GJBaseGameLayer* layer, PlayerObject* base, bool isP2)
+	{
+		if (!base || base->m_isDead || !ShowTrajectory::player1)
+			return;
+		bool holding = isP2 ? ShowTrajectory::p2Down : ShowTrajectory::p1Down;
+		int spf = std::max(1, (int)std::lround(Common::getTPS() / SmartClickAssist::getGameFPS()));
+		int T = layer->m_gameState.m_currentProgress;
+		auto& tl = holding ? safeRelease[isP2 ? 1 : 0] : safePress[isP2 ? 1 : 0];
+		for (int d = 0; d < spf; d++)
+			tl[T + d] = safeDelay(base, holding, d) ? 1 : 0;
+		tl.erase(tl.begin(), tl.lower_bound(T - 300));
 	}
 
 	cocos2d::CCLabelBMFont* getLabel(bool p2)
@@ -404,7 +479,7 @@ void FrameGaps::hide()
 void FrameGaps::update(GJBaseGameLayer* layer)
 {
 	auto pl = PlayLayer::get();
-	if (!pl || (GJBaseGameLayer*)pl != layer || ShowTrajectory::isSimulation || GapScan::scanning)
+	if (!pl || (GJBaseGameLayer*)pl != layer || ShowTrajectory::isSimulation || GapScan::scanning || MacroWindows::analyzing)
 		return hide();
 
 	// Accurate Gaps map (full scan)
@@ -441,12 +516,37 @@ void FrameGaps::update(GJBaseGameLayer* layer)
 	if (counterEnabled())
 		drawMarkers(node);
 
-	lastP1 = runForPlayer(layer, layer->m_player1, false);
+	if (counterEnabled() && MacroWindows::hasResult)
+	{
+		// Macro analyzed: only show the results, zero simulations while playing
+		bool releases = Settings::get<bool>("frame_counter/count_releases", false);
+		int maxTicks = std::clamp(Settings::get<int>("player/frame_gaps/max_ticks", 12), 1, 30);
+		int now = layer->m_gameState.m_currentProgress;
+		auto& res = MacroWindows::results;
+		while (macroShown < res.size() && res[macroShown].frame <= now)
+		{
+			auto& r = res[macroShown++];
+			if ((r.down || releases) && !r.desync && r.window > 0 && r.window <= maxTicks)
+				countInput(r.pos, r.window, node->getParent(), node->getZOrder() + 1);
+		}
+	}
 
-	if (layer->m_gameState.m_isDualMode)
-		lastP2 = runForPlayer(layer, layer->m_player2, true);
-	else if (labelP2)
-		labelP2->setVisible(false);
+	if (enabled())
+	{
+		lastP1 = runForPlayer(layer, layer->m_player1, false);
+
+		if (layer->m_gameState.m_isDualMode)
+			lastP2 = runForPlayer(layer, layer->m_player2, true);
+		else if (labelP2)
+			labelP2->setVisible(false);
+	}
+	else if (!MacroWindows::hasResult)
+	{
+		// counter only: minimal work per frame
+		recordLight(layer, layer->m_player1, false);
+		if (layer->m_gameState.m_isDualMode)
+			recordLight(layer, layer->m_player2, true);
+	}
 
 	ShowTrajectory::isSimulation = prev;
 	ShowTrajectory::simulationDead = true;
@@ -457,7 +557,7 @@ class $modify(FrameGapsGameLayer, GJBaseGameLayer)
 	void handleButton(bool down, int button, bool player1)
 	{
 		auto pl = PlayLayer::get();
-		if (button == 1 && FrameGaps::counterEnabled() && pl && (GJBaseGameLayer*)pl == this && !ShowTrajectory::isSimulation)
+		if (button == 1 && FrameGaps::counterEnabled() && !MacroWindows::hasResult && pl && (GJBaseGameLayer*)pl == this && !ShowTrajectory::isSimulation)
 		{
 			bool isP2 = !player1 && this->m_levelSettings->m_twoPlayerMode;
 			bool holding = isP2 ? ShowTrajectory::p2Down : ShowTrajectory::p1Down;
@@ -471,50 +571,23 @@ class $modify(FrameGapsGameLayer, GJBaseGameLayer)
 				int T = this->m_gameState.m_currentProgress;
 				auto safeAt = [&](int t) { auto it = tl.find(t); return it != tl.end() && it->second; };
 
+				int maxTicks = std::clamp(Settings::get<int>("player/frame_gaps/max_ticks", 12), 1, 30);
+
+				// Forward: computed now, only once per click, stops at the first deadly tick
 				int window = 0;
-				if (safeAt(T))
+				for (int d = 0; d <= maxTicks; d++)
 				{
-					for (int t = T; safeAt(t); t++) window++;
-					for (int t = T - 1; safeAt(t); t--) window++;
+					if (!safeDelay(base, holding, d))
+						break;
+					window++;
 				}
+				// Backward: from the history saved each frame
+				if (window > 0)
+					for (int t = T - 1; safeAt(t) && window <= maxTicks; t--) window++;
 
 				// Only clicks that matter: if every tested tick was safe, the input was free
-				int maxTicks = std::clamp(Settings::get<int>("player/frame_gaps/max_ticks", 12), 1, 30);
 				if (window > 0 && window <= maxTicks)
-				{
-					FrameGaps::counts[std::clamp(window, 0, 31)]++;
-					FrameGaps::totalInputs++;
-
-					int row = rowOf(window);
-					if (row >= 0)
-					{
-						rowCounts[row]++;
-						if (rowValue[row])
-						{
-							float sc = Settings::get<float>("frame_counter/hud_scale", 0.6f);
-							rowValue[row]->stopAllActions();
-							rowValue[row]->setScale(sc * 1.35f);
-							rowValue[row]->runAction(CCEaseOut::create(CCScaleTo::create(0.25f, sc), 2.f));
-						}
-					}
-
-					if (Settings::get<bool>("frame_counter/markers", true))
-					{
-						auto lbl = CCLabelBMFont::create(std::to_string(window).c_str(), "bigFont.fnt");
-						lbl->retain();
-						lbl->setScale(0.45f);
-						lbl->setColor(row >= 0 ? rowColors[row] : ccColor3B{150, 150, 150});
-						lbl->setPosition(base->getPosition() + CCPoint{-24.f, 0.f});
-						if (auto parent = FrameGaps::getDrawNode()->getParent())
-							parent->addChild(lbl, FrameGaps::getDrawNode()->getZOrder() + 1);
-						markers.push_back({base->getPosition(), window, lbl});
-						while (markers.size() > 60)
-						{
-							if (markers.front().lbl) { markers.front().lbl->removeFromParent(); markers.front().lbl->release(); }
-							markers.pop_front();
-						}
-					}
-				}
+					countInput(base->getPosition(), window, FrameGaps::getDrawNode()->getParent(), FrameGaps::getDrawNode()->getZOrder() + 1);
 			}
 		}
 		GJBaseGameLayer::handleButton(down, button, player1);

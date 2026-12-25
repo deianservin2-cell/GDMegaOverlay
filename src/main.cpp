@@ -28,6 +28,7 @@ using namespace geode::prelude;
 #include "Hacks/PanicShield.h"
 #include "Hacks/FrameGaps.h"
 #include "Hacks/GapScan.h"
+#include "Hacks/MacroWindows.h"
 #include "JsonPatches/JsonPatches.h"
 #include "Macrobot/Clickpacks.h"
 #include "Macrobot/Macrobot.h"
@@ -734,9 +735,51 @@ void initGUI()
 		if (GUI::button("Reset Counter"))
 			FrameGaps::resetCounter();
 		ImGui::Text("Total: %d", FrameGaps::totalInputs);
+
+		ImGui::Separator();
+		ImGui::TextWrapped("Macro analysis (no lag):");
+		if (GUI::button("Load .gdr2"))
+			MacroWindows::openFileDialog();
+		if (!MacroWindows::loadedInfo.empty())
+			ImGui::TextWrapped("%s", MacroWindows::loadedInfo.c_str());
+
+		ImGui::TextWrapped("Restart the level, pause at 0%% and press Analyze.");
+		if (!MacroWindows::analyzing)
+		{
+			if (GUI::button("Analyze"))
+				MacroWindows::start();
+			GUI::sameLine();
+			if (GUI::button("Clear##macro"))
+				MacroWindows::clear();
+		}
+		else
+		{
+			ImGui::ProgressBar(MacroWindows::progress, {180, 0});
+			if (GUI::button("Cancel##macro"))
+				MacroWindows::cancel();
+		}
+		ImGui::Text("Simulations: %llu", (unsigned long long)MacroWindows::simulations);
+		if (MacroWindows::hasResult)
+		{
+			int desync = 0;
+			for (auto& r : MacroWindows::results) desync += r.desync;
+			ImGui::Text("%d inputs | %.1f s", (int)MacroWindows::results.size(), MacroWindows::elapsedMs / 1000.0);
+			if (desync)
+				ImGui::TextColored({1.f, 0.6f, 0.2f, 1.f}, "%d inputs with desync", desync);
+		}
+		if (!MacroWindows::lastError.empty())
+			ImGui::TextColored({1.f, 0.3f, 0.3f, 1.f}, "%s", MacroWindows::lastError.c_str());
+
+		GUI::inputInt("Range (ticks)", "frame_counter/analyze_range", 12, 1, 60);
+		GUI::tooltip("How many ticks back/forward each input is moved");
+		GUI::inputInt("Sub-steps per Tick", "frame_counter/analyze_substeps", 80, 1, 1000);
+		GUI::tooltip("80 sub-steps x 24 ticks = ~2000 simulations per input");
+		GUI::inputInt("Lookahead (ticks)", "frame_counter/analyze_horizon", 120, 10, 5000);
+		GUI::tooltip("How many ticks after each input are simulated to confirm you survive");
+		GUI::inputFloat("Budget per Frame (ms)", "frame_counter/analyze_budget_ms", 30.f, 1.f, 1000.f);
 	});
 	frameCounter.position = {300, 350};
-	frameCounter.size.y = 330;
+	frameCounter.size.y = 520;
 	GUI::addWindow(frameCounter);
 
 	GUI::Window variablesWindow("Variables", [] { JsonPatches::drawFromPatches(JsonPatches::variables); });
