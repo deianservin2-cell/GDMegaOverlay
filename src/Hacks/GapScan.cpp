@@ -137,8 +137,14 @@ namespace
 			[](GameObject* o, float v) { return o->getPositionX() < v; });
 		for (; it != interactables.end() && (*it)->getPositionX() < x + 90.f; ++it)
 		{
-			(*it)->m_hasBeenActivated = false;
-			(*it)->m_hasBeenActivatedP2 = false;
+			// field names in the 2.2091 bindings
+			(*it)->m_isActivated = false;
+			if (auto e = typeinfo_cast<EnhancedGameObject*>(*it))
+			{
+				e->m_activated = false;
+				e->m_activatedByPlayer1 = false;
+				e->m_activatedByPlayer2 = false;
+			}
 		}
 	}
 
