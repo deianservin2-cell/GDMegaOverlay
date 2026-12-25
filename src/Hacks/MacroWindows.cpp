@@ -29,11 +29,10 @@ namespace
 		bool down;
 	};
 
-	// Copy of a player state at the start of a tick
+	// Player state at the start of a tick (data, not a PlayerObject)
 	struct Snap
 	{
-		PlayerObject* obj = nullptr;
-		bool holding = false;
+		SimPool::State state;
 		int tick = -1;
 	};
 
@@ -81,8 +80,8 @@ namespace
 	};
 	std::vector<Snap> ring;         // last N+1 ticks of the replay
 	std::vector<GameObject*> interactables;
-	PlayerObject* replay = nullptr; // main player that follows the macro exactly
-	PlayerObject* test = nullptr;   // player used for each test
+	PlayerObject* replay = nullptr; // = ShowTrajectory::player1, follows the macro exactly
+	PlayerObject* test = nullptr;   // = ShowTrajectory::player2, used for each test
 	bool replayHolding = false;
 	int replayTick = 0;
 	size_t nextInput = 0;   // next input the replay will apply
@@ -112,22 +111,12 @@ namespace
 
 	void freePlayers()
 	{
-		// they are NOT destroyed (see SimPool.h): only hidden and forgotten
-		SimPool::hideAll();
+		// the players belong to Show Trajectory: nothing is destroyed, only hidden
+		if (replay) replay->setVisible(false);
+		if (test) test->setVisible(false);
 		replay = nullptr;
 		test = nullptr;
 		ring.clear();
-	}
-
-	void copyPlayer(PlayerObject* dst, PlayerObject* src, bool holding)
-	{
-		dst->spawnFromPlayer(src, false);
-		dst->m_gravityMod = src->m_gravityMod;
-		dst->m_yVelocity = src->m_yVelocity;
-		dst->m_isOnGround = src->m_isOnGround;
-		if (holding)
-			dst->pushButton(PlayerButton::Jump);
-		dst->setVisible(false);
 	}
 
 	void resetInteractables(float x)
@@ -193,7 +182,7 @@ namespace
 	// Simulates input `idx` moved by `off` ticks from the snapshot. true = survives.
 	bool testOffset(PlayLayer* pl, const Snap& snap, int idx, float off)
 	{
-		copyPlayer(test, snap.obj, snap.holding);
+		SimPool::restore(test, snap.state);
 		double movedAt = inputs[idx].frame + off;
 		int last = std::min(endTick, inputs[idx].frame + H);
 		for (int t = snap.tick; t <= last; t++)
@@ -315,8 +304,7 @@ namespace
 
 			// save snapshot of this tick and advance the replay with the original macro
 			auto& s = snapAt(replayTick);
-			copyPlayer(s.obj, replay, replayHolding);
-			s.holding = replayHolding;
+			s.state = SimPool::capture(replay, replayHolding);
 			s.tick = replayTick;
 
 			// keep track of whether it is holding
@@ -505,13 +493,22 @@ bool MacroWindows::start()
 	std::sort(interactables.begin(), interactables.end(),
 		[](GameObject* a, GameObject* b) { return a->getPositionX() < b->getPositionX(); });
 
-	replay = SimPool::get(pl, 0);
-	test = SimPool::get(pl, 1);
+	replay = ShowTrajectory::player1;
+	test = ShowTrajectory::player2;
+	if (!replay || !test)
+	{
+		lastError = "Simulated players missing (re-enter the level)";
+		return false;
+	}
 	ring.assign(N + 2, {});
-	for (size_t k = 0; k < ring.size(); k++)
-		ring[k].obj = SimPool::get(pl, 2 + k);
 
-	copyPlayer(replay, pl->m_player1, false);
+	replay->spawnFromPlayer(pl->m_player1, false);
+	replay->m_gravityMod = pl->m_player1->m_gravityMod;
+	replay->m_yVelocity = pl->m_player1->m_yVelocity;
+	replay->m_isOnGround = pl->m_player1->m_isOnGround;
+	replay->setVisible(false);
+	test->spawnFromPlayer(pl->m_player1, false);
+	test->setVisible(false);
 	replayHolding = false;
 	replayTick = (int)pl->m_gameState.m_currentProgress;
 	nextInput = 0;

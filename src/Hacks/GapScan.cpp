@@ -36,21 +36,16 @@ namespace
 
 	struct Frontier
 	{
-		PlayerObject* obj;
-		bool holding;
-		uint16_t index; // index inside TickData::ys of its tick
+		SimPool::State state; // saved as data, no new PlayerObjects
+		uint16_t index;       // index inside TickData::ys of its tick
 	};
 
 	struct Candidate
 	{
-		int slot;
-		bool holding;
+		SimPool::State state;
 		uint16_t parent;
-		float y;
-		double vy;
 	};
 
-	std::vector<PlayerObject*> poolA, poolB;
 	std::vector<Frontier> frontier;
 	std::vector<TickData> data;
 	std::vector<TickDraw> result;
@@ -98,7 +93,7 @@ namespace
 		int64_t vb = (int64_t)std::lround(p->m_yVelocity / 0.05);
 		uint64_t k = (uint64_t)(yb & 0xFFFFF);
 		k |= (uint64_t)(vb & 0xFFFFF) << 20;
-		k |= (uint64_t)modeOf(p) << 40;
+		k |= (uint64_t)SimPool::modeOf(p) << 40;
 		k |= (uint64_t)p->m_isUpsideDown << 44;
 		k |= (uint64_t)p->m_isOnGround << 45;
 		k |= (uint64_t)holding << 46;
@@ -111,8 +106,6 @@ namespace
 	{
 		// they are NOT destroyed (see SimPool.h): only hidden and forgotten
 		SimPool::hideAll();
-		poolA.clear();
-		poolB.clear();
 		frontier.clear();
 	}
 
@@ -204,28 +197,21 @@ namespace
 		std::unordered_map<uint64_t, int> seen;
 		seen.reserve(src.size() * 2);
 
-		auto& nextPool = (src.empty() || std::find(poolA.begin(), poolA.end(), src[0].obj) != poolA.end()) ? poolB : poolA;
-		int slot = 0;
+		PlayerObject* c = ShowTrajectory::player1; // the only simulated player used
+		if (!c)
+			return false;
 		bool anyAtEnd = false;
 		float tickX = 0.f;
+		float halfH = 0.f;
 
 		for (auto& f : src)
 		{
 			for (int a = 0; a < 2; a++)
 			{
 				bool action = a == 1; // false = release, true = hold
-				if (slot >= (int)nextPool.size())
-					break;
 
-				PlayerObject* c = nextPool[slot];
-				c->spawnFromPlayer(f.obj, false);
-				c->m_gravityMod = f.obj->m_gravityMod;
-				c->m_yVelocity = f.obj->m_yVelocity;
-				c->m_isOnGround = f.obj->m_isOnGround;
-				if (f.holding)
-					c->pushButton(PlayerButton::Jump);
-
-				resetInteractables(f.obj->getPositionX());
+				SimPool::restore(c, f.state);
+				resetInteractables(f.state.pos.x);
 				ShowTrajectory::simulationDead = false;
 				GapScan::statesSimulated++;
 
@@ -233,7 +219,7 @@ namespace
 				if (ShowTrajectory::simulationDead)
 					continue;
 
-				if (action != f.holding)
+				if (action != f.state.holding)
 					action ? c->pushButton(PlayerButton::Jump) : c->releaseButton(PlayerButton::Jump);
 
 				c->update(dt);
@@ -244,13 +230,13 @@ namespace
 				if (c->getPositionX() >= levelEnd)
 					anyAtEnd = true;
 				tickX = c->getPositionX();
+				halfH = c->getObjectRect().size.height / 2.f;
 
 				uint64_t k = keyOf(c, action);
 				if (seen.count(k))
 					continue; // duplicate state: it's already being simulated
-				seen[k] = slot;
-				cands.push_back({slot, action, f.index, c->getPositionY(), c->m_yVelocity});
-				slot++;
+				seen[k] = 1;
+				cands.push_back({SimPool::capture(c, action), f.index});
 			}
 		}
 
@@ -261,7 +247,8 @@ namespace
 		std::vector<Candidate> kept;
 		if ((int)cands.size() > cap)
 		{
-			std::sort(cands.begin(), cands.end(), [](auto& x, auto& y) { return x.y != y.y ? x.y < y.y : x.vy < y.vy; });
+			std::sort(cands.begin(), cands.end(), [](auto& x, auto& y) {
+				return x.state.pos.y != y.state.pos.y ? x.state.pos.y < y.state.pos.y : x.state.yVel < y.state.yVel; });
 			kept.reserve(cap);
 			for (int i = 0; i < cap; i++)
 				kept.push_back(cands[(size_t)i * cands.size() / cap]);
@@ -271,16 +258,15 @@ namespace
 
 		TickData td;
 		td.x = tickX;
-		CCRect r = nextPool[kept[0].slot]->getObjectRect();
-		td.halfH = r.size.height / 2.f;
+		td.halfH = halfH;
 		td.ys.reserve(kept.size());
 		td.parent.reserve(kept.size());
 
 		frontier.clear();
 		for (auto& k : kept)
 		{
-			frontier.push_back({nextPool[k.slot], k.holding, (uint16_t)td.ys.size()});
-			td.ys.push_back(k.y);
+			frontier.push_back({k.state, (uint16_t)td.ys.size()});
+			td.ys.push_back(k.state.pos.y);
 			td.parent.push_back(k.parent);
 		}
 		GapScan::statesUnique += kept.size();
@@ -391,18 +377,17 @@ bool GapScan::start()
 	std::sort(interactables.begin(), interactables.end(),
 		[](GameObject* a, GameObject* b) { return a->getPositionX() < b->getPositionX(); });
 
-	// Two pools of simulated players (current tick / next tick)
-	for (int i = 0; i < cap * 2; i++)
+	auto sim = ShowTrajectory::player1;
+	if (!sim)
 	{
-		poolA.push_back(SimPool::get(pl, (size_t)i * 2));
-		poolB.push_back(SimPool::get(pl, (size_t)i * 2 + 1));
+		lastError = "Simulated players missing (re-enter the level)";
+		return false;
 	}
-
-	poolA[0]->spawnFromPlayer(pl->m_player1, false);
-	poolA[0]->m_gravityMod = pl->m_player1->m_gravityMod;
-	poolA[0]->m_yVelocity = pl->m_player1->m_yVelocity;
-	poolA[0]->m_isOnGround = pl->m_player1->m_isOnGround;
-	poolA[0]->setVisible(false);
+	sim->spawnFromPlayer(pl->m_player1, false);
+	sim->m_gravityMod = pl->m_player1->m_gravityMod;
+	sim->m_yVelocity = pl->m_player1->m_yVelocity;
+	sim->m_isOnGround = pl->m_player1->m_isOnGround;
+	sim->setVisible(false);
 
 	TickData first;
 	first.x = pl->m_player1->getPositionX();
@@ -412,9 +397,7 @@ bool GapScan::start()
 	data.push_back(std::move(first));
 
 	bool holding = ShowTrajectory::p1Down;
-	if (holding)
-		poolA[0]->pushButton(PlayerButton::Jump);
-	frontier.push_back({poolA[0], holding, 0});
+	frontier.push_back({SimPool::capture(sim, holding), 0});
 
 	startTime = Clock::now();
 	scanning = true;

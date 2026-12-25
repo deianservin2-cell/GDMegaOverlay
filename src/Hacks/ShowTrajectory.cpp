@@ -3,6 +3,7 @@
 #include "Settings.hpp"
 #include "ShowHitboxes.h"
 #include "GapScan.h"
+#include "MacroWindows.h"
 #include "Macrobot/Macrobot.h"
 
 #include <Geode/modify/PlayLayer.hpp>
@@ -167,7 +168,8 @@ class $modify(GJBaseGameLayer)
     {
         getDrawNode()->setVisible(false);
     
-        if(!PlayLayer::get() || !Settings::get<bool>("player/show_trajectory/enabled", false))
+        // during a scan/analysis the simulated players are in use: don't touch them
+        if(!PlayLayer::get() || !Settings::get<bool>("player/show_trajectory/enabled", false) || GapScan::scanning || MacroWindows::analyzing)
             return GJBaseGameLayer::updateCamera(dt);
         
         isSimulation = true;
