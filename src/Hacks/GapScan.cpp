@@ -104,8 +104,9 @@ namespace
 
 	void freePools()
 	{
-		// they are NOT destroyed (see SimPool.h): only hidden and forgotten
-		SimPool::hideAll();
+		// the simulated player belongs to Show Trajectory: only hide it
+		if (ShowTrajectory::player1)
+			ShowTrajectory::player1->setVisible(false);
 		frontier.clear();
 	}
 
