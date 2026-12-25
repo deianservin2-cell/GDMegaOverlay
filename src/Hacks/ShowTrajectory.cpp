@@ -2,6 +2,7 @@
 #include "util.hpp"
 #include "Settings.hpp"
 #include "ShowHitboxes.h"
+#include "GapScan.h"
 #include "Macrobot/Macrobot.h"
 
 #include <Geode/modify/PlayLayer.hpp>
@@ -100,7 +101,7 @@ class $modify(PlayerObject)
 
     void ringJump(RingObject *p0, bool p1)
     {
-        if(isSimulation)
+        if(isSimulation && !GapScan::scanning)
             return;
         
         PlayerObject::ringJump(p0, p1);
@@ -112,7 +113,7 @@ class $modify(GJBaseGameLayer)
 
     bool canBeActivatedByPlayer(PlayerObject* p0, EffectGameObject* p1)
     {
-        if(isSimulation)
+        if(isSimulation && !GapScan::scanning)
             return false;
         
         return GJBaseGameLayer::canBeActivatedByPlayer(p0, p1);
@@ -130,7 +131,7 @@ class $modify(GJBaseGameLayer)
 
     void collisionCheckObjects(PlayerObject* p0, std::vector<GameObject*>* vec, int p2, float p3)
     {
-        if (isSimulation) 
+        if (isSimulation && !GapScan::scanning) 
         {
             std::vector<GameObject*> extra = *vec;
             
@@ -156,7 +157,7 @@ class $modify(GJBaseGameLayer)
 
     void playerTouchedRing(PlayerObject* player, RingObject* ring)
     {
-        if(isSimulation)
+        if(isSimulation && !GapScan::scanning)
             return;
 
         GJBaseGameLayer::playerTouchedRing(player, ring);
@@ -220,7 +221,7 @@ void playEndAnimationToPos(cocos2d::CCPoint p0)
 
 void flipGravity(PlayerObject *p0, bool p1, bool p2)
 {
-    if(isSimulation)
+    if(isSimulation && !GapScan::scanning)
         return;
     
     PlayLayer::flipGravity(p0, p1, p2);

@@ -26,6 +26,8 @@ using namespace geode::prelude;
 #include "Hacks/TimeRewind.h"
 #include "Hacks/AutoReleaseAssist.h"
 #include "Hacks/PanicShield.h"
+#include "Hacks/FrameGaps.h"
+#include "Hacks/GapScan.h"
 #include "JsonPatches/JsonPatches.h"
 #include "Macrobot/Clickpacks.h"
 #include "Macrobot/Macrobot.h"
@@ -591,6 +593,105 @@ void initGUI()
 			}, ImGuiWindowFlags_AlwaysAutoResize);
 
 
+		GUI::checkbox("Frame Gaps", "player/frame_gaps/enabled");
+		GUI::tooltip("Shows the frame window of your next click/release and the safe corridor");
+
+		GUI::arrowButton("Frame Gaps Settings");
+		GUI::modalPopup(
+			"Frame Gaps Settings",
+			[]{
+				static const char* modes[] = {"Filled Corridor", "Lines", "Borders Only", "Counter Only"};
+				int mode = Settings::get<int>("player/frame_gaps/render_mode", 0);
+				if (GUI::combo("Render Mode", &mode, modes, 4))
+					Mod::get()->setSavedValue<int>("player/frame_gaps/render_mode", mode);
+
+				GUI::inputInt("Max Window (ticks)", "player/frame_gaps/max_ticks", 12, 1, 30);
+				GUI::tooltip("How many ticks to test. More = more CPU");
+				GUI::inputInt("Lookahead (ticks)", "player/frame_gaps/horizon", 120, 10, 400);
+				GUI::tooltip("How far ahead each click is simulated to confirm you survive");
+
+				GUI::checkbox("Show Counter", "player/frame_gaps/show_counter", true);
+				GUI::inputFloat("Counter Scale", "player/frame_gaps/counter_scale", 0.35f, 0.1f, 2.f);
+				GUI::checkbox("Show Death Paths", "player/frame_gaps/show_unsafe", true);
+				GUI::inputFloat("Line Width", "player/frame_gaps/line_width", 0.6f, 0.1f, 5.f);
+				GUI::inputFloat("Corridor Opacity", "player/frame_gaps/fill_opacity", 0.18f, 0.f, 1.f);
+
+				auto colorSetting = [](const char* label, const std::string& key, float r, float g, float b, float a) {
+					float col[4]{
+						Settings::get<float>(key + "/r", r),
+						Settings::get<float>(key + "/g", g),
+						Settings::get<float>(key + "/b", b),
+						Settings::get<float>(key + "/a", a)
+					};
+					if (GUI::colorEdit(label, col, false, true))
+					{
+						Mod::get()->setSavedValue<float>(key + "/r", col[0]);
+						Mod::get()->setSavedValue<float>(key + "/g", col[1]);
+						Mod::get()->setSavedValue<float>(key + "/b", col[2]);
+						Mod::get()->setSavedValue<float>(key + "/a", col[3]);
+					}
+				};
+				colorSetting("Safe Color", "player/frame_gaps/safe_color", 0.f, 1.f, 0.6f, 0.9f);
+				colorSetting("Death Color", "player/frame_gaps/death_color", 1.f, 0.1f, 0.3f, 0.35f);
+			}, ImGuiWindowFlags_AlwaysAutoResize);
+
+		GUI::checkbox("Accurate Gaps (Scan)", "player/gap_scan/show", true);
+		GUI::tooltip("Full wave map: green = where you can go, red = death, blue = your path");
+
+		GUI::arrowButton("Accurate Gaps Settings");
+		GUI::modalPopup(
+			"Accurate Gaps Settings",
+			[]{
+				ImGui::TextWrapped("Restart the level, pause at 0%% and press Scan. It simulates every possible player state across the whole level (all gamemodes).");
+				if (!GapScan::scanning)
+				{
+					if (GUI::button("Scan Level"))
+						GapScan::start();
+					GUI::sameLine();
+					if (GUI::button("Clear"))
+						GapScan::clear();
+				}
+				else
+				{
+					ImGui::ProgressBar(GapScan::progress, {180, 0});
+					if (GUI::button("Cancel"))
+						GapScan::cancel();
+				}
+
+				ImGui::Text("Simulated: %llu states", (unsigned long long)GapScan::statesSimulated);
+				ImGui::Text("Unique: %llu | Ticks: %d", (unsigned long long)GapScan::statesUnique, GapScan::ticksScanned);
+				if (GapScan::hasScan)
+					ImGui::Text("Time: %.1f s", GapScan::scanMs / 1000.0);
+				if (!GapScan::lastError.empty())
+					ImGui::TextColored({1.f, 0.3f, 0.3f, 1.f}, "%s", GapScan::lastError.c_str());
+
+				GUI::inputInt("Max States per Tick", "player/gap_scan/max_states", 400, 16, 30000);
+				GUI::tooltip("More = more accurate and slower. 400 over a 2-minute level is ~23 million simulated states");
+				GUI::inputFloat("Resolution (units)", "player/gap_scan/resolution", 0.5f, 0.01f, 10.f);
+				GUI::tooltip("Two states closer than this (same speed and gamemode) count as one");
+				GUI::inputFloat("Budget per Frame (ms)", "player/gap_scan/budget_ms", 30.f, 1.f, 1000.f);
+				GUI::tooltip("How many ms per frame are spent scanning. More = finishes faster but the game lags");
+				GUI::inputInt("Max Ticks", "player/gap_scan/max_ticks", 100000, 100, 2000000);
+				GUI::checkbox("Reset Level After Scan", "player/gap_scan/reset_after", true);
+				GUI::inputFloat("View Behind", "player/gap_scan/view_behind", 300.f, 0.f, 3000.f);
+				GUI::inputFloat("View Ahead", "player/gap_scan/view_ahead", 700.f, 0.f, 5000.f);
+
+				auto colorSetting = [](const char* label, const std::string& key, float r, float g, float b, float a) {
+					float col[4]{
+						Settings::get<float>(key + "/r", r), Settings::get<float>(key + "/g", g),
+						Settings::get<float>(key + "/b", b), Settings::get<float>(key + "/a", a)};
+					if (GUI::colorEdit(label, col, false, true))
+					{
+						Mod::get()->setSavedValue<float>(key + "/r", col[0]);
+						Mod::get()->setSavedValue<float>(key + "/g", col[1]);
+						Mod::get()->setSavedValue<float>(key + "/b", col[2]);
+						Mod::get()->setSavedValue<float>(key + "/a", col[3]);
+					}
+				};
+				colorSetting("Corridor Color", "player/gap_scan/safe_color", 0.3f, 0.95f, 0.45f, 0.6f);
+				colorSetting("Death Color##scan", "player/gap_scan/death_color", 0.9f, 0.15f, 0.15f, 0.45f);
+			}, ImGuiWindowFlags_AlwaysAutoResize);
+
 		GUI::checkbox("Custom Wave Trail", "player/trail/enabled");
 		GUI::arrowButton("Wave Customization");
 		GUI::modalPopup(
@@ -618,6 +719,35 @@ void initGUI()
 	playerWindow.position = {800, 50};
 	playerWindow.size.y = 180;
 	GUI::addWindow(playerWindow);
+
+	GUI::Window frameCounter("Frame Window Counter", [] {
+		GUI::checkbox("Enabled", "frame_counter/enabled");
+		GUI::tooltip("Counts how many ticks of margin each of your clicks had");
+		GUI::checkbox("Count Releases", "frame_counter/count_releases", true);
+		GUI::checkbox("Reset on Level", "frame_counter/reset_on_level", true);
+		if (GUI::button("Reset Counter"))
+			FrameGaps::resetCounter();
+
+		static const ImVec4 colors[] = {
+			{0.6f, 0.6f, 0.6f, 1.f}, {1.f, 0.16f, 0.24f, 1.f}, {1.f, 0.55f, 0.f, 1.f},
+			{1.f, 0.9f, 0.f, 1.f}, {0.47f, 1.f, 0.31f, 1.f}, {0.47f, 1.f, 0.31f, 1.f}};
+		ImGui::Separator();
+		ImGui::TextColored(colors[0], "Impossible: %d", FrameGaps::counts[0]);
+		int over = 0;
+		for (int i = 1; i < 32; i++)
+		{
+			if (i <= 10)
+				ImGui::TextColored(colors[std::min(i, 5)], "%d-Frame: %d", i, FrameGaps::counts[i]);
+			else
+				over += FrameGaps::counts[i];
+		}
+		ImGui::TextColored({0.f, 0.9f, 1.f, 1.f}, "11+ Frame: %d", over);
+		ImGui::Separator();
+		ImGui::Text("Total: %d", FrameGaps::totalInputs);
+	});
+	frameCounter.position = {300, 350};
+	frameCounter.size.y = 330;
+	GUI::addWindow(frameCounter);
 
 	GUI::Window variablesWindow("Variables", [] { JsonPatches::drawFromPatches(JsonPatches::variables); });
 	// GUI::addWindow(variablesWindow);
